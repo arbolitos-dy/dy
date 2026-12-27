@@ -144,8 +144,15 @@ const doc = (col,id) => db.collection(col).doc(id);
 const cache = new Map();
 let yo, persona, mes, actual, parar, regalos = [], editando = null, enLista = false;
 
-let reloj;
-const avisar = m => { $('aviso').textContent = m; clearTimeout(reloj); reloj = setTimeout(() => $('aviso').textContent = '', 4000) };
+let reloj, relojAviso;
+const avisar = m => {
+  const el = $('aviso');
+  clearTimeout(reloj); clearTimeout(relojAviso);
+  if (!m) { el.classList.remove('visible'); relojAviso = setTimeout(() => el.textContent = '', 280); return; }
+  el.textContent = m;
+  requestAnimationFrame(() => el.classList.add('visible'));
+  reloj = setTimeout(() => { el.classList.remove('visible'); relojAviso = setTimeout(() => el.textContent = '', 280); }, 3800);
+};
 const leer = () => { try { return JSON.parse(localStorage.getItem('vistos-'+yo)) || [] } catch { return [] } };
 const mesDe = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
 const hoy = () => { const d = new Date(); return mesDe(d) + '-' + String(d.getDate()).padStart(2,'0') };
@@ -413,10 +420,10 @@ $('accion').onclick = () => {
     return abrir(cartas[0], cartas);
   }
   if (persona !== yo) { editando = null; return redactar(mes) }
-  const a = arteDe(mes), id = yo+'-'+mes, d = elegir(a.obj, pr ? leerPrueba(mes).diseno : disenos[id]), m = mes;
+  const a = arteDe(mes), id = yo+'-'+mes, d = elegir(a.obj, pr ? disenoPrueba(mes) : disenos[id]), m = mes;
   const modelo = hay3d ? modeloDeMes(m) : null, tres = !!modelo;
   $('vistaD').hidden = tres; $('vistaD3d').hidden = !tres;
-  const ver = () => tres ? vista('vistaD3d', modelo).pintar(d) : $('vistaD').innerHTML = dibujar(m, d);
+  const ver = () => tres ? vista('vistaD3d', modelo, {conBase:false}).pintar(d) : $('vistaD').innerHTML = dibujar(m, d);
   opciones($('opD'), a.obj, d, ver); ver();
   $('okD').onclick = async () => {
     if (enPrueba(m)) { const p = leerPrueba(m); p.disenos ||= {}; p.disenos[persona] = {...d}; guardarPrueba(m, p); $('diseno').close(); return pintar() }
@@ -544,10 +551,11 @@ const vistas = {}, tipoVistas = {};
 let mostrado;
 $('carta').addEventListener('close', () => { Musica.parar(); vistas.escena3d?.soltar() });
 $('escribir').addEventListener('close', Musica.parar);
-function vista(id, modelo='arbol') {
-  if (!vistas[id] || tipoVistas[id] !== modelo) {
+function vista(id, modelo='arbol', opciones={}) {
+  const clave = modelo + (opciones.conBase === false ? ':sinbase' : '');
+  if (!vistas[id] || tipoVistas[id] !== clave) {
     vistas[id]?.destruir?.();
-    vistas[id] = Vista3D($(id), modelo); tipoVistas[id] = modelo;
+    vistas[id] = Vista3D($(id), modelo, opciones); tipoVistas[id] = clave;
   }
   return vistas[id];
 }
