@@ -235,33 +235,106 @@ function frasco3d(mundo, diseno) {
   pieza(mundo,new THREE.TorusGeometry(.975,.022,8,120),crema,0,.045,0).rotation.x=Math.PI/2;
   return t;
 }
+const estampas = {};
+function estampa(color, tipo) {
+  if (tipo === 'liso') return null;
+  return estampas[color+tipo] ||= (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'), k = new THREE.Color(color), claro = k.r*.3+k.g*.59+k.b*.11 > .66;
+    x.fillStyle = color; x.fillRect(0,0,128,128); x.fillStyle = x.strokeStyle = claro ? '#8a5a6a' : '#fbf5ee';
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '62px serif';
+    if (tipo === 'rayas') { x.lineWidth = 22; for (let n=-128;n<=256;n+=64) { x.beginPath(); x.moveTo(n,0); x.lineTo(n+128,128); x.stroke() } }
+    else for (const [a,b] of [[32,32],[96,96]]) {
+      if (tipo === 'puntitos') { x.beginPath(); x.arc(a,b,19,0,7); x.fill() } else x.fillText(tipo === 'estrellas' ? '★' : '♥', a, b);
+    }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.7,1.7); return t;
+  })();
+}
 function estrella3d(estilo, i=0) {
   const e=elegir(ARTE['01'].regalo,estilo), g=new THREE.Group();
-  const paleta=ARTE['01'].regalo[1][2], c=paleta[e.color] || PAL[e.color] || PAL.dorado;
-  const brillo=PAL[e.brillo] || '#e9bd60';
-  const forma=e.forma || 'estrella';
-  const oscuro='#'+new THREE.Color(c).multiplyScalar(.68).getHexString();
-  const estampado=e.estampado==='corazón'?'corazones':e.estampado;
-  const mapa=papel(c,estampado), metal={shininess:155,specular:0xffffff};
-  const silueta=(s,p)=>extruir(forma,s,p);
-
-  // Papel con grosor: borde sombreado, cara estampada y cantos suaves.
-  pieza(g,silueta(.205,.065),oscuro,0,0,-.018,{shininess:125,specular:0xffffff});
-  const base=pieza(g,silueta(.19,.06),mapa?'#ffffff':c,0,0,.012,mapa?{map:mapa,...metal}:{...metal,emissive:c,emissiveIntensity:.07});
+  const c=ARTE['01'].regalo[1][2][e.color], brillo=ARTE['01'].regalo[3][2][e.brillo];
+  const oscuro=new THREE.Color(c).multiplyScalar(.6), mapa=estampa(c,e.estampado);
+  const luz={emissive:brillo, specular:0x000000};
+  // Aura del color del brillo alrededor de toda la figura
+  pieza(g,extruir(e.forma,.255,.02),'#000000',0,0,-.05,{...luz,transparent:true,opacity:.5,depthWrite:false});
+  pieza(g,extruir(e.forma,.205,.065),oscuro,0,0,-.018);
+  const base=pieza(g,extruir(e.forma,.19,.06),mapa?'#ffffff':c,0,0,.012,{map:mapa,shininess:60,specular:0x222222,emissive:mapa?'#222222':new THREE.Color(c).multiplyScalar(.15)});
   base.rotation.z=(i%5)*.08;
-
-  // Un único acabado de destellos delicados; el usuario solo cambia su color.
-  const brillos=[[ -.12,.13,.042 ],[ .15,.12,.032 ],[ .17,-.11,.026 ],[ -.13,-.16,.03 ]];
-  for(const [x,y,s] of brillos){
-    const destello=pieza(g,extruir('estrella',s,.014),brillo,x,y,.075,{...metal,emissive:brillo,emissiveIntensity:.72});
-    destello.rotation.z=(x+y)*2;
-  }
-  for(const [x,y] of [[-.02,.2],[.21,.015],[-.2,-.035],[.045,-.21]]){
-    pieza(g,esfera(.012),brillo,x,y,.076,{emissive:brillo,emissiveIntensity:.9,shininess:180,specular:0xffffff});
-  }
-  // Pequeño brillo central que recuerda el papel metalizado sin cubrir el estampado.
-  pieza(g,esfera(.018),'#fffaf0',-.035,.045,.078,{emissive:'#fff5dc',emissiveIntensity:.55,shininess:180,specular:0xffffff});
+  for(const [x,y,s] of [[-.16,.15,.085],[.18,-.1,.065],[.13,.19,.04]]) pieza(g,extruir('rombo',s,.012),'#000000',x,y,.09,luz);
   return g;
+}
+
+// ---- Caja de bombones ----
+const ALTO = {cuadrado:.2, corazón:.15, redondo:.36, kiss:.37};
+function bombon3d(estilo) {
+  const e=elegir(ARTE['02'].regalo,estilo), g=new THREE.Group(), o=ARTE['02'].regalo;
+  const c=o[1][2][e.color], ch=o[3][2][e.chispas], h=ALTO[e.forma], brillo={shininess:90,specular:0x555555};
+  if (e.forma==='cuadrado') pieza(g,redondeada(.42,h,.11),c,0,h/2,0,brillo);
+  else if (e.forma==='corazón') { const x=extruir('corazón',.23,.11); x.rotateX(-Math.PI/2); pieza(g,x,c,0,h/2,0,brillo) }
+  else if (e.forma==='redondo') pieza(g,esfera(.22),c,0,h/2,0,brillo).scale.y=h/.44;
+  else pieza(g,new THREE.LatheGeometry([[0,0],[.23,0],[.245,.04],[.2,.13],[.11,.21],[.05,.28],[.018,.35],[0,.37]].map(([a,b])=>new THREE.Vector2(a,b)),32),c,0,0,0,brillo);
+  // Altura de la superficie a una distancia r del centro
+  const sup = r => e.forma==='redondo' ? h/2+h/2*Math.sqrt(Math.max(0,1-(r/.22)**2)) : e.forma==='kiss' ? Math.max(.08,.36-r*1.5) : h;
+  for (let k=0;k<16;k++) {
+    const a=k*2.4, r=.07+.09*Math.sqrt(k/16), m=pieza(g,cubo(.045,.016,.016),ch,Math.cos(a)*r,sup(r)+.008,Math.sin(a)*r,{emissive:ch,emissiveIntensity:.3});
+    m.rotation.y=k*1.7;
+  }
+  const y=sup(0);
+  if (e.adorno==='hilos') {
+    const pts=Array.from({length:7},(_,k)=>{const x=-.15+k*.05, z=k%2?.09:-.09; return new THREE.Vector3(x,sup(Math.hypot(x,z))+.02,z)});
+    pieza(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,.016,6),e.color==='blanco'?'#5a3022':'#fff2dc');
+  } else if (e.adorno==='cereza') { pieza(g,esfera(.072),'#d3132f',0,y+.055,0,{shininess:140,specular:0xffffff}); pieza(g,cil(.007,.007,.11,6),'#4e7a32',.025,y+.16,0).rotation.z=-.5 }
+  else if (e.adorno==='almendra') pieza(g,esfera(.095),'#dba566',0,y+.025,0).scale.set(1,.42,.62);
+  else if (e.adorno==='flor') { for(let k=0;k<5;k++){const a=k*1.257; pieza(g,esfera(.045),'#ffd0e0',Math.cos(a)*.055,y+.025,Math.sin(a)*.055).scale.y=.5} pieza(g,esfera(.032),'#f4bf3c',0,y+.04,0) }
+  const carta=pieza(g,cubo(.27,.18,.012),'#fffaf3',0,h); pieza(carta,esfera(.022),'#a96b73',0,0,.008);
+  carta.visible=false; carta.userData.y=h;
+  Object.assign(g.userData,{alto:h,carta});
+  return g;
+}
+// Recorta el contorno a una franja, para que la cinta siga exactamente la forma
+function franja(pts, eje, w) {
+  return [1,-1].reduce((p,s) => p.flatMap((a,i) => {
+    const b=p[(i+1)%p.length], fa=s*a[eje]-w, fb=s*b[eje]-w, sale=fa<=0?[a]:[];
+    if ((fa<=0)!==(fb<=0)) { const t=fa/(fa-fb); sale.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]) }
+    return sale;
+  }), pts);
+}
+const K_CAJA = 1.12;
+function caja3d(mundo, diseno) {
+  const d=elegir(ARTE['02'].obj,diseno), o=ARTE['02'].obj, color=o[1][2][d.color], cinta=o[2][2][d.lazo];
+  const pts=contorno(d.forma), oro='#cdb07a';
+  const losa=(padre,p,k,alto,c,y,hueco)=>{
+    const V=n=>p.map(([x,z])=>new THREE.Vector2(x*n,z*n));
+    const f=new THREE.Shape(V(k)); if(hueco) f.holes.push(new THREE.Path(V(hueco)));
+    const geo=new THREE.ExtrudeGeometry(f,{depth:alto,bevelEnabled:false}); geo.rotateX(-Math.PI/2);
+    return pieza(padre,geo,c,0,y,0,{shininess:30,specular:0x222222});
+  };
+  // La misma base redonda del arbolito
+  pieza(mundo,cil(2.5,2.5,.1,120),'#fcecea',0,.12);
+  pieza(mundo,cil(2.34,2.4,.18,90),'#e3b7bb',0,-.02);
+  pieza(mundo,new THREE.TorusGeometry(2.39,.03,8,120),'#fff6ef',0,0).rotation.x=Math.PI/2;
+  const caja=new THREE.Group(); caja.position.y=.24; caja.scale.setScalar(K_CAJA); mundo.add(caja);
+  losa(caja,pts,1,.07,color,-.07); losa(caja,pts,1,.34,color,0,.93); losa(caja,pts,.93,.012,'#f6e9de',0);
+  losa(caja,pts,1.006,.025,oro,.34,.925); losa(caja,pts,1.012,.09,cinta,.12,.996);
+  const tapa=new THREE.Group(), ys=pts.map(p=>p[1]), min=Math.min(...ys), max=Math.max(...ys), ang=1.3;
+  losa(tapa,pts,1.02,.14,color,0); losa(tapa,pts,.9,.006,oro,.14,.875);
+  losa(tapa,franja(pts,0,.085),1.022,.028,cinta,.141); losa(tapa,franja(pts,1,.085),1.022,.031,cinta,.141);
+  lazo3d(tapa,cinta,.23,2.6,.22).rotation.x=-Math.PI/2;
+  tapa.scale.setScalar(.84); tapa.rotation.x=ang; tapa.position.set(0,-min*.84*Math.sin(ang)-.07,-max-.15+min*.84*Math.cos(ang)); caja.add(tapa);
+}
+// Lugares para los bombones que existen, centrados dentro de la caja
+function huecos(forma, n) {
+  const p=contorno(forma), dentro=(x,y)=>p.reduce((s,[a,b],i)=>{const [c,d]=p[(i+1)%p.length]; return (b>y)!==(d>y) && x<(c-a)*(y-b)/(d-b)+a ? !s : s},false);
+  for (let s=.62;;s*=.92) {
+    const h=[], m=s*.45, cabe=(x,y)=>[[m,0],[-m,0],[0,m],[0,-m]].every(([u,v])=>dentro((x+u)/.91,(y+v)/.91));
+    for(let i=-9;i<=9;i++) for(let j=-9;j<=9;j++) if(cabe(i*s,j*s)) h.push([i*s,j*s]);
+    if(h.length>=n||s<.2) {
+      const usados=h.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b)||a[1]-b[1]).slice(0,n);
+      const [cx,cy]=[0,1].map(e=>usados.reduce((t,q)=>t+q[e],0)/(usados.length||1));
+      const centrados=usados.map(([x,y])=>[x-cx,y-cy]);
+      return {s, h:centrados.every(q=>cabe(...q))?centrados:usados};
+    }
+  }
 }
 
 function puesto(i) {
@@ -272,7 +345,7 @@ function puesto(i) {
   }
 }
 function Vista3D(cont, modelo='arbol') {
-  const T=THREE, esPieza=modelo==='regalo'||modelo==='estrella';
+  const T=THREE, esPieza=['regalo','estrella','bombon'].includes(modelo);
   const ren=new T.WebGLRenderer({antialias:true,alpha:true}), el=ren.domElement;
   ren.setPixelRatio(Math.min(devicePixelRatio,2));
   ren.shadowMap.enabled=true; ren.shadowMap.type=T.PCFSoftShadowMap; cont.replaceChildren(el);
@@ -288,7 +361,7 @@ function Vista3D(cont, modelo='arbol') {
     if(!g||activo)return;
     const r=datos[g.userData.i]; if(!r)return;
     sel=g; activo=true;
-    meta=giro+vuelta(Math.atan2(g.position.z,g.position.x)-Math.PI/2-giro);
+    meta=modelo==='caja'?giro-vuelta(giro):giro+vuelta(Math.atan2(g.position.z,g.position.x)-Math.PI/2-giro);
     setTimeout(async()=>{await abrir(r);if(!document.querySelector('dialog[open]'))activo=false},quieto?50:1000);
   };
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);dedos.set(e.pointerId,[e.clientX,e.clientY]);if(dedos.size===1)movido=0;else movido=99;sep=0};
@@ -315,7 +388,9 @@ function Vista3D(cont, modelo='arbol') {
     const dt=Math.min(50,t-antes)/1000;antes=t;
     if(w!==W||h!==H){W=w;H=h;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
     let encuadre;
-    if(esPieza)encuadre=modelo==='estrella'?[.72,.72,.02,.35]:[.9,.9,.2,.4];
+    if(modelo==='bombon')encuadre=[.72,.72,.14,.75];
+    else if(modelo==='caja')encuadre=[5.05,4.7,1.45,.6];
+    else if(esPieza)encuadre=modelo==='estrella'?[.72,.72,.02,.35]:[.9,.9,.2,.4];
     else if(modelo==='frasco')encuadre=[2.35,2.65,1.07,.3];
     else encuadre=[5.05,4.7,1.6,.36];
     const [an,al,cy,sube]=encuadre,tan=Math.tan(cam.fov*Math.PI/360);
@@ -326,6 +401,10 @@ function Vista3D(cont, modelo='arbol') {
       if(modelo==='frasco'){
         cam.position.lerp(new T.Vector3(0,2.65,4.4),e);mira.lerp(new T.Vector3(0,1.45,.05),e);
         if(tapaFrasco){tapaFrasco.position.y=1.94+e*.3;tapaFrasco.rotation.z=-e*.5;tapaFrasco.rotation.x=-e*.12}
+      }else if(modelo==='caja'){
+        const {carta,y}=sel.userData;
+        cam.position.lerp(new T.Vector3(0,3.6,4.6),e);mira.lerp(new T.Vector3(0,1.35,.5),e);
+        if(carta){carta.visible=e>.05;carta.position.y=carta.userData.y+e*.4;carta.rotation.y=-giro}
       }else{
         const y=sel.userData.y,{tapa,carta}=sel.userData,fuera=sel.userData.rad*1.3;
         cam.position.lerp(new T.Vector3(0,y+2.7,fuera+4),e);mira.lerp(new T.Vector3(0,y+1.15,fuera),e);
@@ -335,7 +414,7 @@ function Vista3D(cont, modelo='arbol') {
     }else if(tapaFrasco){tapaFrasco.position.y=1.94;tapaFrasco.rotation.set(0,0,0)}
     cam.lookAt(mira);
     if(meta!==null){giro+=(meta-giro)*Math.min(1,dt*7);if(!activo)meta=null}
-    else if(!dedos.size&&!quieto)giro+=dt*(esPieza?.6:.13);
+    else if(!dedos.size&&!quieto)giro+=modelo==='caja'?(Math.sin(t/2600)*.24-giro)*dt:dt*(esPieza?.6:.13);
     mundo.rotation.y=giro;
     luces.forEach((l,n)=>{if(l.material.emissiveIntensity!==undefined)l.material.emissiveIntensity=.35+.3*Math.sin(t/500+n*1.7)});
     for(const g of regalos){
@@ -343,6 +422,9 @@ function Vista3D(cont, modelo='arbol') {
       if(modelo==='frasco'){
         g.position.x=u.x*(1-esta*.85);g.position.z=u.z*(1-esta*.85);g.position.y=u.y+(1-caida)*(1-caida)*.55+esta*(2.24-u.y);
         g.rotation.y=u.rotY;
+      }else if(modelo==='caja'){
+        g.position.set(u.x*(1-esta),u.y+(1-caida)*(1-caida)*2+esta*(1.3-u.y),u.z*(1-esta)+esta*.6);
+        g.scale.setScalar(u.esc+esta*(1.25-u.esc)); g.rotation.y=u.rotY+esta*Math.PI*2;
       }else{
         g.position.y=u.y+(1-caida)*(1-caida)*2.5;
         g.position.x=u.x*(1+esta*.3);g.position.z=u.z*(1+esta*.3);g.position.y+=esta*.85;
@@ -362,7 +444,7 @@ function Vista3D(cont, modelo='arbol') {
       for(const o of [...mundo.children]){o.traverse(m=>{m.geometry?.dispose();if(Array.isArray(m.material))m.material.forEach(a=>a.dispose());else m.material?.dispose()});mundo.remove(o)}
       const seleccionado=sel?.userData.id;
       regalos=[];luces=[];tapaFrasco=null;
-      if(esPieza){sel=null;mundo.add(modelo==='estrella'?estrella3d(diseno):regalo3d(diseno));return}
+      if(esPieza){sel=null;mundo.add(modelo==='bombon'?bombon3d(diseno):modelo==='estrella'?estrella3d(diseno):regalo3d(diseno));return}
       if(modelo==='frasco'){
         tapaFrasco=frasco3d(mundo,diseno);
         const n=lista.length,porNivel=8,niveles=Math.max(1,Math.ceil(n/porNivel));
@@ -379,6 +461,19 @@ function Vista3D(cont, modelo='arbol') {
             const halo=pieza(g,new T.TorusGeometry(.22,.012,8,32),'#e8758c',0,0,-.045,{emissive:'#e8758c',emissiveIntensity:.65});
             halo.scale.setScalar(1.04);luces.push(halo);
           }
+          mundo.add(g);regalos.push(g);
+        });
+      }else if(modelo==='caja'){
+        caja3d(mundo,diseno);
+        const forma=elegir(ARTE['02'].obj,diseno).forma, {s,h}=huecos(forma,lista.length), esc=s/.56;
+        const mismo=previos&&lista.some(r=>previos.has(r.id));
+        h.forEach(([hx,hy],i)=>{
+          const r=lista[i]; if(!r)return;
+          const x=hx*K_CAJA, z=-hy*K_CAJA, k=esc*K_CAJA;
+          pieza(mundo,cil(.25*k,.19*k,.1*k,22,true),'#d9bd8c',x,.26+.05*k,z,{side:T.DoubleSide,flatShading:true});
+          const g=bombon3d(r.estilo); g.scale.setScalar(k); g.position.set(x,.27,z);
+          Object.assign(g.userData,{i,id:r.id,x,y:.27,z,esc:k,rotY:0,cae:mismo&&!previos.has(r.id)?performance.now():0});
+          if(esNuevo(r))luces.push(pieza(g,esfera(.04),'#e8758c',0,g.userData.alto+.2,0,{emissive:'#e8758c',emissiveIntensity:.5}));
           mundo.add(g);regalos.push(g);
         });
       }else{
