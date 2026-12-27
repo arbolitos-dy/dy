@@ -131,14 +131,15 @@ const Musica = (() => {
     imagen.hidden = true;
     const marca = crear('span','youtube-thumb-placeholder');
     marca.innerHTML = icono() + '<span>YouTube</span>';
-    const reproducir = crear('span','youtube-thumb-play','▶');
+    const reproducir = crear('span','youtube-thumb-play');
+    reproducir.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.4 17.8 12l-9.3 5.6Z" fill="currentColor"/></svg>';
     miniatura.append(imagen,marca,reproducir);
 
     const detalles = crear('div','youtube-card-details');
     const titulo = crear('strong','youtube-card-title',cancion?.titulo || 'Canción de YouTube');
     const canal = crear('small','youtube-card-channel','Pulsa para abrir el vídeo en YouTube');
     const ir = crear('span','youtube-card-open');
-    ir.innerHTML = icono() + '<span>Ver en YouTube</span><span aria-hidden="true">↗</span>';
+    ir.innerHTML = icono() + '<span>Ver en YouTube</span><svg class="ic yt-ext" aria-hidden="true"><use href="#i-externo"/></svg>';
     detalles.append(titulo,canal,ir);
     tarjeta.append(miniatura,detalles);
 
@@ -214,15 +215,28 @@ const Musica = (() => {
       consentimiento(accion,contenedor);
     }
 
+    function mostrarSkeleton(resultados) {
+      resultados.replaceChildren(...[0,1,2].map(() => {
+        const fila = crear('div','youtube-skeleton');
+        fila.setAttribute('aria-hidden','true');
+        const thumb = crear('div','yt-sk-thumb');
+        const info = crear('div','yt-sk-info');
+        info.append(crear('div','yt-sk-line'),crear('div','yt-sk-line corta'));
+        fila.append(thumb,info);
+        return fila;
+      }));
+    }
+
     async function buscar(input,resultados,mensaje,buscarBtn) {
       const q = input.value.trim();
       if (q.length < 2) { aviso(mensaje,'Escribe al menos dos caracteres para buscar.'); input.focus(); return; }
       if (!API_KEY) { aviso(mensaje,mensajeError(new Error('missing_api_key'))); return; }
       const turno = ++consultaActiva;
       buscarBtn.disabled = true;
-      buscarBtn.textContent = 'Buscando…';
-      resultados.replaceChildren();
-      aviso(mensaje,'Buscando vídeos en YouTube…');
+      buscarBtn.classList.add('cargando');
+      buscarBtn.innerHTML = '<span class="yt-spin" aria-hidden="true"></span><span>Buscando</span>';
+      mostrarSkeleton(resultados);
+      aviso(mensaje,'Buscando en YouTube…');
       try {
         // No limitamos los resultados a vídeos insertables: se abren directamente en YouTube.
         const datos = await api('search', {
@@ -236,7 +250,8 @@ const Musica = (() => {
           guardarMetadato(id,item.snippet || {});
           return {id,...metadatos.get(id)};
         }).filter(Boolean);
-        if (!items.length) { aviso(mensaje,'No se encontraron vídeos. Prueba con otro título o artista.'); return; }
+        resultados.replaceChildren();
+        if (!items.length) { aviso(mensaje,'No se encontraron canciones. Prueba con otro título o artista.'); return; }
 
         for (const item of items) {
           const fila = crear('button','youtube-result');
@@ -252,12 +267,17 @@ const Musica = (() => {
           fila.addEventListener('click',() => publicar({videoId:item.id}));
           resultados.append(fila);
         }
-        aviso(mensaje,`${items.length} resultados. Selecciona la versión que deseas compartir.`);
+        aviso(mensaje,`${items.length} resultados. Elige la canción que quieres compartir.`);
+        resultados.scrollIntoView({block:'nearest', behavior:'smooth'});
       } catch (e) {
-        if (turno === consultaActiva && e.name !== 'AbortError') aviso(mensaje,mensajeError(e));
+        if (turno === consultaActiva && e.name !== 'AbortError') {
+          resultados.replaceChildren();
+          aviso(mensaje,mensajeError(e));
+        }
       } finally {
         if (turno === consultaActiva) {
           buscarBtn.disabled = false;
+          buscarBtn.classList.remove('cargando');
           buscarBtn.textContent = 'Buscar';
         }
       }
@@ -271,14 +291,26 @@ const Musica = (() => {
       const marca = crear('span','youtube-mark');
       marca.innerHTML = icono();
       cab.append(marca,crear('strong','','Buscar canciones en YouTube'));
-      const label = crear('label','','Canción, artista o palabras de la letra');
+
       const buscador = crear('div','youtube-search-row');
+      const campo = crear('div','youtube-search-field');
+      const lupa = crear('span','youtube-search-icon');
+      lupa.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-buscar"/></svg>';
       const input = crear('input');
       input.type = 'search';
       input.autocomplete = 'off';
-      input.placeholder = 'Ej. canción + artista';
-      input.setAttribute('aria-label','Buscar canciones, artistas o letras en YouTube');
+      input.placeholder = 'Canción, artista o palabras de la letra';
+      input.setAttribute('aria-label','Canción, artista o palabras de la letra');
       input.enterKeyHint = 'search';
+
+      const limpiarBtn = crear('button','youtube-clear');
+      limpiarBtn.type = 'button';
+      limpiarBtn.hidden = true;
+      limpiarBtn.setAttribute('aria-label','Limpiar búsqueda');
+      limpiarBtn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>';
+
+      campo.append(lupa,input,limpiarBtn);
+
       const resultados = crear('div','youtube-results');
       const mensaje = crear('small','youtube-error','');
       mensaje.setAttribute('role','status');
@@ -288,31 +320,38 @@ const Musica = (() => {
         if (!API_KEY) { aviso(mensaje,mensajeError(new Error('missing_api_key'))); return; }
         continuarConConsentimiento(form,() => void buscar(input,resultados,mensaje,buscarBtn));
       });
-      buscador.append(input,buscarBtn);
-      const nota = crear('small','youtube-hint','');
+
+      const actualizarLimpiar = () => { limpiarBtn.hidden = !input.value.length; };
+      input.addEventListener('input', actualizarLimpiar);
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          buscarBtn.click();
+        }
+      });
+      limpiarBtn.addEventListener('click', () => {
+        consultaActiva++;
+        parar();
+        input.value = '';
+        actualizarLimpiar();
+        resultados.replaceChildren();
+        aviso(mensaje,'');
+        buscarBtn.disabled = false;
+        buscarBtn.classList.remove('cargando');
+        buscarBtn.textContent = 'Buscar';
+        input.focus();
+      });
+
+      buscador.append(campo,buscarBtn);
       const acciones = crear('div','youtube-form-actions');
       acciones.append(boton('Cancelar','',() => { formularioAbierto = false; render(); }));
-      form.append(cab,label,buscador,nota,mensaje,resultados);
-
-      // Permite elegir un vídeo cuando ya se dispone de su enlace.
-      const details = crear('details','youtube-link-fallback');
-      details.append(crear('summary','','¿Ya tienes el enlace de YouTube?'));
-      const linkLabel = crear('label','','Enlace de YouTube');
-      const linkInput = crear('input');
-      linkInput.type = 'url';
-      linkInput.inputMode = 'url';
-      linkInput.placeholder = 'https://youtu.be/...';
-      linkInput.setAttribute('aria-label','Enlace de YouTube');
-      const linkStatus = crear('small','youtube-error','');
-      const usarLink = boton('Usar este vídeo','youtube-confirm',() => {
-        const id = extraerId(linkInput.value);
-        if (!id) { aviso(linkStatus,'El enlace no parece ser de YouTube.'); linkInput.focus(); return; }
-        continuarConConsentimiento(form,() => publicar({videoId:id}));
-      });
-      details.append(linkLabel,linkInput,usarLink,linkStatus);
-      form.append(details,acciones);
+      form.append(cab,buscador,mensaje,resultados,acciones);
       caja.replaceChildren(form);
-      input.focus();
+      requestAnimationFrame(() => {
+        form.scrollIntoView({block:'nearest', behavior:'smooth'});
+        input.focus({preventScroll:true});
+      });
     }
 
     function render() {
@@ -324,7 +363,7 @@ const Musica = (() => {
         const marca = crear('span','youtube-mark');
         marca.innerHTML = icono();
         const copia = crear('span','youtube-copy');
-        copia.append(crear('strong','','Añadir canción'),crear('small','','Busca por título o artista en YouTube.'));
+        copia.append(crear('strong','','Añadir canción'),crear('small','','Busca en YouTube'));
         vacio.append(marca,copia,crear('span','youtube-plus','＋'));
         caja.replaceChildren(vacio);
         return;
