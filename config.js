@@ -1,4 +1,6 @@
 window.CONFIG = {
+  // Esta clave es visible en el navegador. Restríngela por HTTP referrer y por YouTube Data API v3.
+  youtube: { apiKey: 'AIzaSyCZ0gYXSfxjru99X7_WEnlmLTf2AivKIbQ' },
   nombres: { el: 'Él', ella: 'Ella' },
   // Cada mes se cierra y abre el siguiente en esta fecha.
   // 'fin' usa el último día del mes (incluye correctamente los años bisiestos).
