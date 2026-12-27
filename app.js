@@ -262,7 +262,7 @@ function pintar() {
   ].filter(m => m < activo);
   const meses = [...new Set([...historicos, activo, proximo])].sort();
   if (!meses.includes(mes)) mes = activo;
-  $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'Mi arbolito' : 'Arbolito de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
+  $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'Mis arbolito' : 'Arbolitos de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
   $('album').replaceChildren(...meses.map(m => {
     const n = nombreMes(m).split(' ')[0], repetido = meses.filter(x => x.slice(5) === m.slice(5)).length > 1;
     const b = boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
