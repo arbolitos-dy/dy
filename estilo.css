@@ -134,3 +134,36 @@ main{display:flex;flex-direction:column;min-height:100dvh;padding-bottom:env(saf
   font-size:1.22rem; line-height:33px; font-weight:500;
   background:repeating-linear-gradient(#0000 0 32px,var(--linea) 32px 33px);
 }
+
+/* Un mismo lenguaje: píldoras crema con borde; la acción principal, rellena. */
+.boton-carta,.par .boton-carta{display:inline-flex;flex:1 1 0;max-width:150px;min-height:44px;gap:7px;padding:0 13px;border:1px solid var(--linea);border-radius:99px;background:#fffaf5;color:var(--tenue);font:500 14px Jost,system-ui,sans-serif}
+.boton-carta .ic{width:16px;height:16px}
+.par .boton-carta.peligro{background:var(--acento);border-color:var(--acento);color:#fff8f3}
+dialog:not(.hoja):not(#carta){border-radius:26px;border:1px solid var(--linea);font-size:1.3rem}
+.pest{flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.pest button{min-height:36px;padding:0 14px;border:1px solid transparent;border-radius:99px;font-size:13px}
+.pest [aria-pressed=true]{background:#fffaf5;border-color:var(--acento);color:var(--acento)}
+#login input,#login select,#nuevo input,#nuevo textarea{border:1px solid var(--linea);border-radius:18px;background-color:#fffaf5;padding-left:16px;padding-right:16px}
+#nuevo #asunto{margin-bottom:10px;padding-left:16px}
+#opciones .fila{margin-top:8px;padding:0 20px;border:1px solid var(--linea);border-radius:99px;background:#fffaf5}
+.hoja .x,#carta .x{border:1px solid var(--linea);border-radius:50%;background:#fffaf5}
+#nuevo #texto{padding:8px 16px}
+
+/* Canciones */
+#nuevo #texto{min-height:130px;height:20dvh}
+#cancion{margin-top:12px;color:var(--tenue)}
+#cancion>.boton-carta{width:100%;max-width:none}
+#cancion input[type=search]{border:1px solid var(--linea);border-radius:18px;background:#fffaf5;padding:10px 16px}
+.cancion{display:flex;align-items:center;gap:12px;margin:8px 0;padding:8px 10px;border:1px solid var(--linea);border-radius:18px;background:#fffaf5;color:var(--tinta);text-align:left;cursor:pointer}
+.cancion img{flex:none;width:52px;height:52px;border-radius:12px}
+.cancion div{display:grid;flex:1;min-width:0;line-height:1.25}
+.cancion b,.cancion span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cancion span{font-size:.9rem;color:var(--tenue)}.cancion a{font:12px Jost,sans-serif;color:var(--acento)}
+.cancion button{flex:none;width:46px;height:46px;padding:0;border-radius:50%;color:var(--acento);background:radial-gradient(#fffaf5 60%,#0000 62%),conic-gradient(var(--acento) calc(var(--p,0)*1turn),var(--linea) 0)}
+.resultados{max-height:34dvh;overflow-y:auto}
+.onda{position:relative;display:flex;align-items:center;gap:3px;height:44px}
+.onda i{flex:1;border-radius:9px;background:var(--linea)}.onda i.on{background:var(--acento)}
+.onda input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.tramos{display:flex;justify-content:center;gap:6px;margin:4px 0}
+.tramos button{min-height:36px;padding:0 14px;border:1px solid var(--linea);border-radius:99px;background:#fffaf5;font-size:13px}
+.tramos [aria-pressed=true]{border-color:var(--acento);color:var(--acento)}
