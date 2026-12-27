@@ -82,14 +82,22 @@ const radioEn = y => Math.max(...CAPAS.map(([R,b]) => {
   for (let k = 2; k < PERFIL.length; k++) { const [a0,y0] = PERFIL[k-1], [a1,y1] = PERFIL[k], h = y-b; if (h >= y0 && h <= y1) return R*(a0+(a1-a0)*(h-y0)/(y1-y0)) }
   return 0;
 }));
-function arbol3d(mundo, diseno, luces) {
+function baseCircular3d(padre, escala = 1, topY = .17) {
+  const g = new THREE.Group();
+  pieza(g, cil(2.5,2.5,.1,120), '#fcecea', 0, .12);
+  pieza(g, cil(2.34,2.4,.18,90), '#e3b7bb', 0, -.02);
+  pieza(g, new THREE.TorusGeometry(2.39,.03,8,120), '#fff6ef', 0, 0).rotation.x = Math.PI/2;
+  g.scale.setScalar(escala);
+  g.position.y = topY - .17 * escala;
+  padre.add(g);
+  return g;
+}
+function arbol3d(mundo, diseno, luces, conBase = true) {
   const d = elegir(ARTE['12'].obj, diseno), tono = new THREE.Color(PAL[d.color]), blanco = new THREE.Color('#fff');
   const oro = '#dcc08a', crema = '#fff6ef', rosa = '#d98a98', detalle = d.color === 'rosa' ? crema : rosa;
   const brillo = {shininess:100, specular:0x999999}, cuenta = esfera(.032), TAU = Math.PI*2;
-  // Base circular
-  pieza(mundo, cil(2.5,2.5,.1,120), '#fcecea', 0, .12);
-  pieza(mundo, cil(2.34,2.4,.18,90), '#e3b7bb', 0, -.02);
-  pieza(mundo, new THREE.TorusGeometry(2.39,.03,8,120), crema, 0, 0).rotation.x = Math.PI/2;
+  // Base circular unificada (oculta en el menú de personalización)
+  if (conBase) baseCircular3d(mundo, 1, .17);
   pieza(mundo, cil(.17,.23,.55), '#b28d80', 0, .45);
   CAPAS.forEach(([R,base], i) => {
     const n = 12-i, S = 144, L = PERFIL.length;
@@ -166,7 +174,7 @@ function iconoEtiqueta(mundo, tipo, z) {
   }
 }
 
-function frasco3d(mundo, diseno) {
+function frasco3d(mundo, diseno, conBase = true) {
   const d = elegir(ARTE['01'].obj,diseno);
   const paletaVidrio = ARTE['01'].obj[0][2], paletaTapa = ARTE['01'].obj[1][2];
   const vidrio = paletaVidrio[d.vidrio] || PAL[d.vidrio];
@@ -230,9 +238,8 @@ function frasco3d(mundo, diseno) {
     pieza(mundo,new THREE.TubeGeometry(curva,64,.011,8,false),lado>0 ? cuerdaColor.base : cuerdaColor.oscuro,0,0,0,mate);
   }
 
-  // Posavasos redondo, a juego con la base del arbolito
-  pieza(mundo,cil(.98,1.02,.09,90),'#f3d9dc',0,0,0);
-  pieza(mundo,new THREE.TorusGeometry(.975,.022,8,120),crema,0,.045,0).rotation.x=Math.PI/2;
+  // Misma base circular que los demás modelos, escalada a la proporción del frasco
+  if (conBase) baseCircular3d(mundo, .46, .07);
   return t;
 }
 const estampas = {};
@@ -299,8 +306,8 @@ function franja(pts, eje, w) {
     return sale;
   }), pts);
 }
-const K_CAJA = 1.12;
-function caja3d(mundo, diseno) {
+const K_CAJA = 1.12, Y_CAJA = .17 + .022 * K_CAJA;
+function caja3d(mundo, diseno, conBase = true) {
   const d=elegir(ARTE['02'].obj,diseno), o=ARTE['02'].obj;
   const color=o[1][2][d.color], cinta=o[2][2][d.lazo];
   const pts=contorno(d.forma), oro='#cdb07a', interior='#f8eee7';
@@ -328,12 +335,10 @@ function caja3d(mundo, diseno) {
     return pieza(padre,geo,c,0,y,0,{side:THREE.DoubleSide,shininess:105,specular:0x777777});
   };
 
-  // Peana suave, en el mismo lenguaje visual de los otros modelos.
-  pieza(mundo,cil(2.5,2.5,.1,120),'#fcecea',0,.12);
-  pieza(mundo,cil(2.34,2.4,.18,90),'#e3b7bb',0,-.02);
-  pieza(mundo,new THREE.TorusGeometry(2.39,.03,8,120),'#fff6ef',0,0).rotation.x=Math.PI/2;
+  // Misma base circular unificada (oculta en el menú de personalización)
+  if (conBase) baseCircular3d(mundo, 1, .17);
 
-  const caja=new THREE.Group(); caja.position.y=.24; caja.scale.setScalar(K_CAJA); mundo.add(caja);
+  const caja=new THREE.Group(); caja.position.y=Y_CAJA; caja.scale.setScalar(K_CAJA); mundo.add(caja);
   // Cavidad real: un suelo marfil y una sola pared hueca, siguiendo el corazón.
   losa(caja,pts,.86,.05,interior,-.022);
   anillo(caja,pts,1,.86,.31,color,.004);
@@ -380,8 +385,8 @@ function puesto(i) {
     k -= n;
   }
 }
-function Vista3D(cont, modelo='arbol') {
-  const T=THREE, esPieza=['regalo','estrella','bombon'].includes(modelo);
+function Vista3D(cont, modelo='arbol', opciones={}) {
+  const T=THREE, esPieza=['regalo','estrella','bombon'].includes(modelo), conBase=opciones.conBase!==false;
   const ren=new T.WebGLRenderer({antialias:true,alpha:true}), el=ren.domElement;
   ren.setPixelRatio(Math.min(devicePixelRatio,2));
   ren.shadowMap.enabled=true; ren.shadowMap.type=T.PCFSoftShadowMap; cont.replaceChildren(el);
@@ -425,10 +430,10 @@ function Vista3D(cont, modelo='arbol') {
     if(w!==W||h!==H){W=w;H=h;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
     let encuadre;
     if(modelo==='bombon')encuadre=[.72,.72,.14,.75];
-    else if(modelo==='caja')encuadre=[5.05,4.7,1.45,.6];
+    else if(modelo==='caja')encuadre=conBase?[5.05,4.7,1.45,.6]:[4.85,4.55,1.62,.58];
     else if(esPieza)encuadre=modelo==='estrella'?[.72,.72,.02,.35]:[.9,.9,.2,.4];
-    else if(modelo==='frasco')encuadre=[2.35,2.65,1.07,.3];
-    else encuadre=[5.05,4.7,1.6,.36];
+    else if(modelo==='frasco')encuadre=conBase?[2.65,3.0,1.0,.3]:[2.15,2.55,1.12,.28];
+    else encuadre=conBase?[5.05,4.7,1.6,.36]:[3.35,3.95,1.98,.25];
     const [an,al,cy,sube]=encuadre,tan=Math.tan(cam.fov*Math.PI/360);
     const dist=Math.max(an/(2*tan*cam.aspect),al/(2*tan))*zoom*ZOOM_INICIAL,mira=new T.Vector3(0,cy,0);
     cam.position.set(0,cy+dist*sube,dist*.94);
@@ -481,13 +486,13 @@ function Vista3D(cont, modelo='arbol') {
     enfocar:id=>enfocar(regalos.find(g=>g.userData.id===id)),
     pintar(diseno,lista=[],esNuevo=()=>false,alTocar){
       abrir=alTocar;datos=lista;
-      const f=JSON.stringify([modelo,diseno,lista.map(r=>[r.id,r.estilo,esNuevo(r)])]);if(f===firma)return;firma=f;
+      const f=JSON.stringify([modelo,conBase,diseno,lista.map(r=>[r.id,r.estilo,esNuevo(r)])]);if(f===firma)return;firma=f;
       for(const o of [...mundo.children]){o.traverse(m=>{m.geometry?.dispose();if(Array.isArray(m.material))m.material.forEach(a=>a.dispose());else m.material?.dispose()});mundo.remove(o)}
       const seleccionado=sel?.userData.id;
       regalos=[];luces=[];tapaFrasco=null;tapaCaja=null;
       if(esPieza){sel=null;mundo.add(modelo==='bombon'?bombon3d(diseno):modelo==='estrella'?estrella3d(diseno):regalo3d(diseno));return}
       if(modelo==='frasco'){
-        tapaFrasco=frasco3d(mundo,diseno);
+        tapaFrasco=frasco3d(mundo,diseno,conBase);
         const n=lista.length,porNivel=8,niveles=Math.max(1,Math.ceil(n/porNivel));
         const mismo=previos&&lista.some(r=>previos.has(r.id));
         lista.forEach((r,i)=>{
@@ -505,20 +510,20 @@ function Vista3D(cont, modelo='arbol') {
           mundo.add(g);regalos.push(g);
         });
       }else if(modelo==='caja'){
-        tapaCaja=caja3d(mundo,diseno);
+        tapaCaja=caja3d(mundo,diseno,conBase);
         const forma=elegir(ARTE['02'].obj,diseno).forma, {s,h}=huecos(forma,lista.length), esc=s/.56;
         const mismo=previos&&lista.some(r=>previos.has(r.id));
         h.forEach(([hx,hy],i)=>{
           const r=lista[i]; if(!r)return;
           const x=hx*K_CAJA, z=-hy*K_CAJA, k=esc*K_CAJA;
           const g=bombon3d(r.estilo); g.scale.setScalar(k);
-          const yPiso=.24+.026*K_CAJA; g.position.set(x,yPiso,z);
+          const yPiso=Y_CAJA+.026*K_CAJA; g.position.set(x,yPiso,z);
           Object.assign(g.userData,{i,id:r.id,x,y:yPiso,z,esc:k,rotY:0,cae:mismo&&!previos.has(r.id)?performance.now():0});
           if(esNuevo(r))luces.push(pieza(g,esfera(.04),'#e8758c',0,g.userData.alto+.2,0,{emissive:'#e8758c',emissiveIntensity:.5}));
           mundo.add(g);regalos.push(g);
         });
       }else{
-        arbol3d(mundo,diseno,luces);
+        arbol3d(mundo,diseno,luces,conBase);
         const mismo=previos&&lista.some(r=>previos.has(r.id));
         lista.forEach((r,i)=>{
           const g=regalo3d(r.estilo,i),encima=i%6===5,n=encima?i-1:i;
