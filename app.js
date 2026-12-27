@@ -66,9 +66,9 @@ const ARTE = {
     }], ['tapa','Tapa',{chocolate:'#89513f', rosa:'#e18191', dorado:'#e0ad43', lila:'#9675ca', cielo:'#569acb'}],
     ['etiqueta','Etiqueta',{carta:'Carta', luna:'Luna', flor:'Flor', brillos:'Destellos', gatito:'Gatito'}]],
   regalo: [['forma','Forma',{estrella:'Estrella', corazón:'Corazón', redonda:'Redonda', rombo:'Rombo'}],
-    ['color','Color',col('dorado','rosa','cielo','menta','lila','coral','turquesa','rojo','durazno','ciruela')],
+    ['color','Color',{dorado:'#d6b36a', coral:'#d69070', rojo:'#aa525c', rosa:'#d690a4', ciruela:'#7c5371', lila:'#9c88b8', cielo:'#7290b8', turquesa:'#75aaad', menta:'#89a98b', durazno:'#eedfca'}],
     ['estampado','Estampado',nom('liso puntitos rayas corazón estrellas')],
-    ['brillo','Brillo',col('dorado','nieve','rosa','cielo','menta','lila','coral','turquesa','durazno','ciruela')]],
+    ['brillo','Brillo',{dorado:'#dfbd68', durazno:'#d99a6c', coral:'#c26b70', rosa:'#d994ae', ciruela:'#b4bb7e', menta:'#86b497', turquesa:'#7cb6ba', cielo:'#7d9bc6', lila:'#a48cbf', nieve:'#f9f5ee'}]],
   zona: () => ({y0:135, y1:315, ancho: () => 210, abajo:true}),
   fondo(d) {
     const paletaVidrio = ARTE['01'].obj[0][2], paletaTapa = ARTE['01'].obj[1][2];
@@ -79,37 +79,47 @@ const ARTE = {
     <path d="M150 48 C170 39 187 56 204 82 Q216 94 222 108" fill="none" stroke="#cdae7a" stroke-width="2.5" stroke-linecap="round"/><g transform="rotate(-8 240 126)"><rect x="218" y="106" width="44" height="40" rx="10" fill="${colorEtiqueta}" stroke="#cdae7a" stroke-width="2"/><rect x="222" y="110" width="36" height="32" rx="7" fill="#fff8ee"/><g transform="translate(240 126)">${ICONO[d.etiqueta]}</g></g>`;
   },
   dibujo(e) {
-    const c = PAL[e.color] || '#cdae7a', br = PAL[e.brillo] || '#e9c46a';
+    const c = ARTE['01'].regalo[1][2][e.color], br = ARTE['01'].regalo[3][2][e.brillo];
     const formas = {estrella:estrella(c), corazón:corazon(c), redonda:circ(0,0,12,c), rombo:'<path d="M0-14 11 0 0 14-11 0Z" fill="'+c+'"/>'};
     const deco = {liso:'', puntitos:[[-4,0],[4,0],[0,6],[0,-5]].map(([x,y]) => circ(x,y,1.7,'#fff')).join(''),
       rayas:'<path d="M-7-2H7M-5 3H5" stroke="#fff" stroke-width="2"/>',
       corazón:`<g transform="scale(.38)">${corazon('#fff')}</g>`,
       estrellas:'<g fill="#fff"><path d="M-5-7-3-3 1-2-3 0-5 4-7 0-11-2-7-3Z"/><path d="M7 3 9 6 12 7 9 8 7 11 5 8 2 7 5 6Z"/></g>'}[e.estampado] || '';
     const destellos = `<g fill="${br}" stroke="#fff9e9" stroke-width=".7"><path d="M-8-17Q-7-10 0-9-7-8-8-1-9-8-16-9-9-10-8-17Z"/><path d="M13-3Q14 2 19 3 14 4 13 9 12 4 7 3 12 2 13-3Z"/><path d="M-15 7Q-14 11-10 12-14 13-15 17-16 13-20 12-16 11-15 7Z"/><circle cx="4" cy="-14" r="1.5"/></g>`;
-    return circ(0,0,16,'#0000000f') + (formas[e.forma] || formas.estrella) + deco + destellos;
+    return circ(0,0,17,br,'opacity=".35"') + (formas[e.forma] || formas.estrella) + deco + destellos;
   }
 },
 '02': {
-  obj: [['forma','Forma',nom('corazón redonda cuadrada')], ['color','Color',col('rojo','rosa','chocolate','lila','menta')],
-    ['lazo','Lazo',{...col('dorado','nieve','rosa','rojo'), sin:'sin lazo'}]],
-  regalo: [['choco','Chocolate',CHOC], ['forma','Forma',nom('redondo corazón cuadrado')], ['deco','Decoración',nom('rayitas cereza chispas nada')]],
-  zona: d => d.forma === 'corazón' ? {y0:135, y1:290, ancho: y => y < 200 ? 230 : 230-(y-200)*1.9}
-    : d.forma === 'redonda' ? {y0:110, y1:285, ancho: y => 2*Math.sqrt(Math.max(0, 13225-(y-195)**2))}
-    : {y0:110, y1:300, ancho: () => 230},
+  obj: [['forma','Forma',{corazón:'Corazón', redonda:'Circular', cuadrada:'Cuadrada', rectangular:'Rectangular', flor:'Flor'}],
+    ['color','Color',{rojo:'#a0525a', rosa:'#d8a5ac', vino:'#6f3f4d', negro:'#4b4446', marfil:'#ede3d3', dorado:'#bea275', azul:'#71839f', turquesa:'#83a9a6', verde:'#83957c', lila:'#a995b2'}],
+    ['lazo','Lazo',{dorado:'#c8a970', blanco:'#f6f0e6', rojo:'#984a53', rosa:'#d69fa9', azul:'#8194b0'}]],
+  regalo: [['forma','Forma',{cuadrado:'Cuadrado', corazón:'Corazón', redondo:'Redondo', kiss:'Kiss'}],
+    ['color','Glaseado',{leche:'#9d715a', amargo:'#4f372f', blanco:'#eadcc3', fresa:'#d29aa2', frambuesa:'#a35d6d', naranja:'#c99370', pistacho:'#a2ab80', menta:'#96b5a7', arándano:'#72738f', uva:'#8d7294'}],
+    ['adorno','Adorno',{liso:'Liso', hilos:'Hilos', cereza:'Cereza', almendra:'Almendra', flor:'Flor'}],
+    ['chispas','Chispitas',{dorado:'#ccae6c', blanco:'#f7f2ea', rosa:'#d391a1', rojo:'#a64c55', naranja:'#c98660', amarillo:'#dcc885', verde:'#8da47e', cielo:'#90adbf', violeta:'#8f7aa6', negro:'#332725'}]],
+  zona: () => ({y0:130, y1:260, ancho: () => 180}),
   fondo(d) {
-    const p = {corazón:'M150 328C-20 210 20 70 95 75Q135 78 150 115Q165 78 205 75C280 70 320 210 150 328Z', redonda:'M150 65a130 130 0 1 1-.1 0Z',
-      cuadrada:'M45 70H255Q280 70 280 95V300Q280 325 255 325H45Q20 325 20 300V95Q20 70 45 70Z'}[d.forma];
-    return `<path d="${p}" fill="#fff0e6" stroke="${PAL[d.color]}" stroke-width="14" stroke-linejoin="round"/>` + (d.lazo === 'sin' ? '' : mono(150, d.forma === 'corazón' ? 108 : 70, 2, PAL[d.lazo]));
+    const [, colores, lazos] = ARTE['02'].obj.map(g => g[2]);
+    return `<path d="M${contorno(d.forma).map(([x,y]) => [150+x*80, 195-y*80]).join('L')}Z" fill="#fff0e6" stroke="${colores[d.color]}" stroke-width="14" stroke-linejoin="round"/>` + mono(150, 80, 2.2, lazos[d.lazo]);
   },
   dibujo(e) {
-    const c = CHOC[e.choco];
-    return circ(0,0,16,'#0000000f')
-      + {redondo: circ(0,0,13,c), corazón: corazon(c), cuadrado:`<rect x="-12" y="-12" width="24" height="24" rx="6" fill="${c}"/>`}[e.forma]
-      + {rayitas:`<path d="M-9-3-4 2 1-3 6 2 10-2" fill="none" stroke="${e.choco === 'blanco' ? '#a8704a' : '#fff'}" stroke-width="2"/>`,
-        cereza: circ(0,-4,5,'#d9344f') + circ(-2,-6,1.3,'#fff'),
-        chispas: [[-5,-3,'rosa'],[4,-5,'cielo'],[1,3,'dorado'],[-3,6,'menta']].map(([x,y,f]) => circ(x,y,2,PAL[f])).join(''), nada:''}[e.deco];
+    const o = ARTE['02'].regalo, c = o[1][2][e.color], ch = o[3][2][e.chispas];
+    return ({cuadrado:`<rect x="-12" y="-12" width="24" height="24" rx="7" fill="${c}"/>`, corazón:corazon(c), redondo:circ(0,0,13,c), kiss:`<path fill="${c}" d="M0-16C2-7 14 0 13 11H-13C-14 0-2-7 0-16Z"/>`}[e.forma])
+      + [[-6,-2],[5,-4],[1,6],[-4,7],[7,4]].map(([x,y]) => circ(x,y,1.8,ch)).join('')
+      + ({hilos:'<path d="M-9 2-4-2 1 3 6-2 9 1" fill="none" stroke="#fff4e0" stroke-width="2"/>', cereza:circ(0,0,4.5,'#d3132f'), almendra:'<ellipse rx="6" ry="3.5" fill="#d9a066"/>', flor:circ(0,0,5,'#ffd3e2')+circ(0,0,2,'#f2c14e')}[e.adorno] || '');
   }}
 };
+// Contorno de cada caja (se usa en 2D y en 3D)
+function contorno(forma) {
+  return Array.from({length:96}, (_,k) => {
+    const t = k/96*Math.PI*2, c = Math.cos(t), s = Math.sin(t), q = (v,p) => Math.sign(v)*Math.abs(v)**p;
+    if (forma === 'corazón') return [q(s,3)*1.65, (13*c-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)+2.5)*.103];
+    if (forma === 'cuadrada') return [q(c,.25)*1.3, q(s,.25)*1.3];
+    if (forma === 'rectangular') return [q(c,.25)*1.65, q(s,.25)*1.1];
+    const r = forma === 'flor' ? 1.37+.19*Math.abs(Math.sin(3*t)) : 1.45;
+    return [c*r, s*r];
+  });
+}
 
 function dibujar(m, diseno, regalos = [], clase = () => '') {
   const a = ARTE[m.slice(5)] || ARTE['12'], d = elegir(a.obj, diseno), {y0,y1,ancho,abajo} = a.zona(d), n = regalos.length;
@@ -150,12 +160,13 @@ function abreDe(m) {
 }
 // La fecha del árbol es la autoridad; así los registros antiguos también siguen el calendario anual.
 const abreRegistro = r => abreDe(mesRegalo(r));
-const cerrado = r => Date.now() < abreRegistro(r);
+const cerrado = r => !r.prueba && Date.now() < abreRegistro(r);
 const sumarMes = m => { const [a,n] = m.split('-').map(Number); return mesDe(new Date(a,n,1)); };
 const yaFueLeida = r => r.leidaPor === r.para || r.leida === true;
 // Consulta la versión más reciente del snapshot: una lectura registrada desde
 // el otro dispositivo debe revocar el permiso aunque la carta siga abierta.
 const puedeEditar = r => {
+  if (r?.prueba) return true;
   const vigente = regalos.find(x => x.id === r?.id) || r;
   return !!vigente && vigente.de === yo && mesRegalo(vigente) === mesActivo()
     && !estaAbierto(mesRegalo(vigente)) && !yaFueLeida(vigente);
@@ -233,9 +244,9 @@ function sincronizarLecturasLocales() {
     if (r.para === yo && ids.has(r.id) && !yaFueLeida(r)) void marcarComoLeida(r);
   }
 }
-function escribir(lote, {id, asunto = '', texto, ...meta}) {
+function escribir(lote, {id, asunto = '', texto = '', cancion, ...meta}) {
   lote.set(doc('regalos', id), meta);
-  lote.set(doc('cartas', id), {asunto, texto, de: meta.de, abre: meta.abre});
+  lote.set(doc('cartas', id), {asunto, texto, de: meta.de, abre: meta.abre, ...(cancion && {cancion})});
 }
 function boton(texto, accion, activo) {
   const b = document.createElement('button');
@@ -246,8 +257,13 @@ function boton(texto, accion, activo) {
 
 let disenos = {}, parar2, borrador;
 const arteDe = m => ARTE[m.slice(5)] || ARTE['12'];
-const modeloDeMes = m => m.slice(5)==='12' ? 'arbol' : m.slice(5)==='01' ? 'frasco' : null;
-const delMes = () => regalos.filter(r => r.para === persona && mesRegalo(r) === mes).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
+const modeloDeMes = m => m.slice(5)==='12' ? 'arbol' : m.slice(5)==='01' ? 'frasco' : m.slice(5)==='02' ? 'caja' : null;
+// Mes de prueba: se desactiva solo cuando ese mes pasa a ser el activo
+const mesPrueba = () => { let m = mesActivo(); if (!cfg.prueba || m.slice(5) === cfg.prueba) return null; while (m.slice(5) !== cfg.prueba) m = sumarMes(m); return m };
+const enPrueba = m => m === mesPrueba();
+const leerPrueba = m => { try { return JSON.parse(localStorage.getItem('prueba-'+m)) || {regalos:[]} } catch { return {regalos:[]} } };
+const guardarPrueba = (m,p) => { try { localStorage.setItem('prueba-'+m, JSON.stringify(p)) } catch { avisar('No se pudo guardar la prueba') } };
+const delMes = () => enPrueba(mes) ? leerPrueba(mes).regalos : regalos.filter(r => r.para === persona && mesRegalo(r) === mes).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
 const cronologico = l => [...l].sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
 const deArbol = () => cronologico(regalos.filter(r => r.para === persona));
 let listos = new Set(), serie = null, azarId = null;
@@ -260,13 +276,13 @@ function pintar() {
     ...regalos.filter(r => r.para === persona).map(mesRegalo),
     ...Object.keys(disenos).filter(id => id.startsWith(persona+'-')).map(id => id.slice(persona.length+1))
   ].filter(m => m < activo);
-  const meses = [...new Set([...historicos, activo, proximo])].sort();
+  const meses = [...new Set([...historicos, activo, proximo, mesPrueba()].filter(Boolean))].sort();
   if (!meses.includes(mes)) mes = activo;
   $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'Mis arbolitos' : 'Arbolitos de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
   $('album').replaceChildren(...meses.map(m => {
     const n = nombreMes(m).split(' ')[0], repetido = meses.filter(x => x.slice(5) === m.slice(5)).length > 1;
     const b = boton(n[0].toUpperCase() + n.slice(1) + (repetido ? ' ' + m.slice(0,4) : ''), () => { mes = m; pintar() }, m === mes);
-    if (m === proximo) b.classList.add('proximo');
+    if (m === proximo && !enPrueba(m)) b.classList.add('proximo');
     return b;
   }));
   const del = delMes(), vistos = leer();
@@ -275,8 +291,8 @@ function pintar() {
   const iconoDiario = persona === yo ? 'inbox' : 'outbox';
   $('ver').innerHTML = `<svg class="ic"><use href="#i-${iconoDiario}"/></svg>`;
   $('ver').setAttribute('aria-label', persona === yo ? 'Regalitos recibidos' : 'Regalitos enviados');
-  mostrar(mes, disenos[persona+'-'+mes], del, vistos, mes === proximo);
-  const vistaProxima = mes === proximo, abierto = estaAbierto(mes);
+  mostrar(mes, enPrueba(mes) ? leerPrueba(mes).diseno : disenos[persona+'-'+mes], del, vistos, mes === proximo && !enPrueba(mes));
+  const vistaProxima = mes === proximo && !enPrueba(mes), abierto = estaAbierto(mes);
   const textoAccion = vistaProxima ? (persona === yo ? 'Próximamente' : 'Dejar un regalito')
     : abierto ? 'Regalitos de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
   const iconoAccion = abierto ? (persona === yo ? 'inbox' : 'outbox') : persona === yo ? 'pincel' : 'carta';
@@ -312,7 +328,7 @@ function opciones(caja, grupos, valores, alCambiar) {
 async function abrir(r, lista) {
   actual = r;
   // Desde un regalito se recorre su mes; el recuerdo al azar va sin flechas
-  serie = lista !== undefined ? lista : azarId === r.id ? null : cronologico(regalos.filter(x => x.para === r.para && mesRegalo(x) === mesRegalo(r)));
+  serie = lista !== undefined ? lista : azarId === r.id ? null : r.prueba ? delMes() : cronologico(regalos.filter(x => x.para === r.para && mesRegalo(x) === mesRegalo(r)));
   azarId = null;
   const diasRestantes = Math.max(0, Math.ceil((abreRegistro(r) - Date.now()) / 864e5));
   const espera = diasRestantes === 1 ? 'Queda 1 día' : `Quedan ${diasRestantes} días para abrir este regalito.`;
@@ -320,6 +336,8 @@ async function abrir(r, lista) {
   if (puedoLeer(r)) try { c = await contenido(r) } catch (e) { return avisar('No se pudo abrir: ' + e.code) }
   $('cartaAsunto').textContent = c.asunto || '';
   $('cartaTexto').textContent = c.texto;
+  Musica.parar();
+  $('cartaCancion').replaceChildren(...(c.cancion ? [Musica.tarjeta(c.cancion)] : []));
   $('cartaPie').textContent = largo(new Date(r.fecha+'T12:00'));
   const editable = puedeEditar(r);
   $('editar').hidden = $('borrar').hidden = !editable;
@@ -336,11 +354,14 @@ async function abrir(r, lista) {
     void marcarComoLeida(r);
   }
 }
-function limpiar() { editando = null; $('nuevo').reset(); $('escribir').close(); pintar() }
-function redactar(m) {
+let leerCancion = () => null;
+function limpiar() { Musica.parar(); editando = null; $('nuevo').reset(); $('escribir').close(); pintar() }
+function redactar(m, cancion) {
+  leerCancion = Musica.selector($('cancion'), cancion, c => $('texto').required = !c);
+  $('texto').required = !cancion;
   const a = arteDe(m), modelo = hay3d ? modeloDeMes(m) : null, tres = !!modelo;
   $('vistaR').hidden = tres; $('vistaR3d').hidden = !tres;
-  const ver = () => tres ? vista('vistaR3d', modelo==='frasco' ? 'estrella' : 'regalo').pintar(borrador) : $('vistaR').innerHTML = `<svg viewBox="-24 -24 48 48">${a.dibujo(borrador)}</svg>`;
+  const ver = () => tres ? vista('vistaR3d', {frasco:'estrella', caja:'bombon'}[modelo] || 'regalo').pintar(borrador) : $('vistaR').innerHTML = `<svg viewBox="-24 -24 48 48">${a.dibujo(borrador)}</svg>`;
   borrador = elegir(a.regalo, editando?.estilo);
   if (!editando) pestana.set($('opR'), 0);
   opciones($('opR'), a.regalo, borrador, ver); ver();
@@ -355,7 +376,7 @@ function mostrarLista(cartas, titulo) {
     li.style.animationDelay = Math.min(i,8)*45 + 'ms';
     if (r.fecha !== dia) { dia = r.fecha; const t = document.createElement('li'); t.className = 'dia'; t.textContent = largo(new Date(dia+'T12:00')); nodos.unshift(t) }
     li.innerHTML = '<b>Cerrado</b><p></p>';
-    if (puedoLeer(r)) contenido(r).then(c => { li.firstChild.textContent = c.asunto || ''; li.lastChild.textContent = c.texto });
+    if (puedoLeer(r)) contenido(r).then(c => { li.firstChild.textContent = c.asunto || ''; li.lastChild.textContent = (c.cancion ? `♪ ${c.cancion.titulo}\n` : '') + c.texto });
     li.onclick = () => abrir(r, lista);
     return nodos;
   }));
@@ -366,8 +387,9 @@ function avisoProximo() {
   avisar('Aún no se puede. Este arbolito abrirá cuando llegue su mes, no coma ansias mi vida.');
 }
 $('accion').onclick = () => {
-  if (esProximo(mes)) return avisoProximo();
-  if (estaAbierto(mes)) {
+  const pr = enPrueba(mes);
+  if (!pr && esProximo(mes)) return avisoProximo();
+  if (!pr && estaAbierto(mes)) {
     // Abrir el recorrido carta por carta, desde la primera escrita hasta la última.
     // El diario general sigue disponible desde su propio botón (inbox/outbox).
     const cartas = cronologico(delMes().filter(puedoLeer));
@@ -375,12 +397,13 @@ $('accion').onclick = () => {
     return abrir(cartas[0], cartas);
   }
   if (persona !== yo) { editando = null; return redactar(mes) }
-  const a = arteDe(mes), id = yo+'-'+mes, d = elegir(a.obj, disenos[id]), m = mes;
+  const a = arteDe(mes), id = yo+'-'+mes, d = elegir(a.obj, pr ? leerPrueba(mes).diseno : disenos[id]), m = mes;
   const modelo = hay3d ? modeloDeMes(m) : null, tres = !!modelo;
   $('vistaD').hidden = tres; $('vistaD3d').hidden = !tres;
   const ver = () => tres ? vista('vistaD3d', modelo).pintar(d) : $('vistaD').innerHTML = dibujar(m, d);
   opciones($('opD'), a.obj, d, ver); ver();
   $('okD').onclick = async () => {
+    if (enPrueba(m)) { guardarPrueba(m, {...leerPrueba(m), diseno:{...d}}); $('diseno').close(); return pintar() }
     if (estaAbierto(m) || esProximo(m)) { $('diseno').close(); return avisoProximo() }
     try { await doc('disenos', id).set(d); $('diseno').close() } catch (e) { preguntar('No se pudo guardar: ' + e.code) }
   };
@@ -396,12 +419,16 @@ $('editar').onclick = async () => {
   if (!puedeEditar(actual)) return avisar('La otra persona ya leyó esta carta o el árbol dejó de estar activo.');
   editando = actual;
   $('asunto').value = c.asunto || ''; $('texto').value = c.texto;
-  $('carta').close(); redactar(mesRegalo(actual));
+  $('carta').close(); redactar(mesRegalo(actual), c.cancion);
 };
 $('borrar').onclick = async () => {
   if (!puedeEditar(actual)) return avisar('Este regalito ya no se puede eliminar: el árbol está cerrado o la otra persona ya lo leyó.');
   if (!await preguntar('¿Borrar este regalito para siempre?', true)) return;
   if (!puedeEditar(actual)) return avisar('La otra persona ya leyó este regalito o el árbol dejó de estar activo.');
+  if (actual.prueba) {
+    const m = actual.mes, p = leerPrueba(m); p.regalos = p.regalos.filter(x => x.id !== actual.id); guardarPrueba(m, p);
+    $('carta').close(); $('lista').close(); return pintar();
+  }
   const lote = db.batch();
   lote.delete(doc('regalos', actual.id)); lote.delete(doc('cartas', actual.id));
   $('carta').close(); $('lista').close();
@@ -411,8 +438,14 @@ $('borrar').onclick = async () => {
 $('nuevo').onsubmit = async e => {
   e.preventDefault();
   const asunto = $('asunto').value.trim(), texto = $('texto').value.trim();
-  if (!asunto || !texto) return;
+  const cancion = leerCancion();
+  if (!asunto || (!texto && !cancion)) return;
   const m = editando ? mesRegalo(editando) : mes;
+  if (enPrueba(m)) {
+    const p = leerPrueba(m), r = {id: editando?.id || 'p'+Date.now(), prueba:true, de: yo, para: yo === 'el' ? 'ella' : 'el', estilo: {...borrador}, fecha: editando?.fecha || hoy(), t: editando?.t || Date.now(), mes: m, asunto, texto, cancion};
+    p.regalos = cronologico([...p.regalos.filter(x => x.id !== r.id), r]); guardarPrueba(m, p);
+    limpiar(); return avisar('Regalito de prueba guardado');
+  }
   if (esProximo(m)) { avisoProximo(); return }
   if (estaAbierto(m) || (editando && !puedeEditar(editando))) { avisar('Este arbolito ya está abierto. Los regalitos no se pueden modificar.'); return }
   if (persona === yo && !editando) { avisar('Personaliza tu arbolito desde el botón principal.'); return }
@@ -420,10 +453,10 @@ $('nuevo').onsubmit = async e => {
     para: persona, de: yo, estilo: {...borrador}, fecha: hoy(), t: Date.now(), mes: m, abre: abreDe(m)};
   $('enviar').disabled = true;
   try {
-    const lote = db.batch(); escribir(lote, {...r, asunto, texto}); await lote.commit();
-    cache.set(r.id, {asunto, texto}); mes = m;
+    const lote = db.batch(); escribir(lote, {...r, asunto, texto, cancion}); await lote.commit();
+    cache.set(r.id, {asunto, texto, cancion}); mes = m;
     avisar(editando ? 'Cambios guardados' : 'Regalito enviado'); limpiar();
-  } catch (err) { preguntar('No se pudo guardar: ' + err.code) }
+  } catch (err) { preguntar(cancion && err.code === 'permission-denied' ? 'Falta publicar las reglas nuevas de Firestore para enviar canciones.' : 'No se pudo guardar: ' + err.code) }
   $('enviar').disabled = false;
 };
 $('azar').onclick = () => {
@@ -438,7 +471,7 @@ $('salir').onclick = () => firebase.auth().signOut();
 $('exportar').onclick = async () => {
   try {
     const todo = await Promise.all(regalos.filter(puedoLeer).map(async r => {
-      const {asunto, texto} = await contenido(r); return {...r, asunto, texto};
+      const {asunto, texto, cancion} = await contenido(r); return {...r, asunto, texto, cancion};
     }));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 1)], {type:'application/json'}));
@@ -449,7 +482,7 @@ $('importar').onclick = () => $('archivo').click();
 $('archivo').onchange = async e => {
   try {
     const lista = JSON.parse(await e.target.files[0].text());
-    if (!Array.isArray(lista) || !lista.every(r => r.id && r.texto && r.fecha && nombres[r.para]))
+    if (!Array.isArray(lista) || !lista.every(r => r.id && typeof r.texto === 'string' && r.fecha && nombres[r.para]))
       throw new Error('archivo no válido');
     const ya = new Set(regalos.map(r => r.id)), faltan = lista.filter(r => !ya.has(r.id));
     for (let i = 0; i < faltan.length; i += 200) {
@@ -493,7 +526,8 @@ $('opciones').onclick = e => { if (e.target.closest('button')) $('opciones').clo
 
 const vistas = {}, tipoVistas = {};
 let mostrado;
-$('carta').addEventListener('close', () => vistas.escena3d?.soltar());
+$('carta').addEventListener('close', () => { Musica.parar(); vistas.escena3d?.soltar() });
+$('escribir').addEventListener('close', Musica.parar);
 function vista(id, modelo='arbol') {
   if (!vistas[id] || tipoVistas[id] !== modelo) {
     vistas[id]?.destruir?.();
@@ -503,7 +537,7 @@ function vista(id, modelo='arbol') {
 }
 function objetoGenerico(m, del = []) {
   const [emoji,nombre] = objetos[Number(m.slice(5))-1] || ['✦','Próximo objeto'];
-  const papeles = del.map((r,i) => `<button type="button" class="papelito" data-i="${i}" aria-label="Abrir carta ${i+1}">✉</button>`).join('');
+  const papeles = del.map((r,i) => `<button type="button" class="papelito" data-i="${i}" aria-label="Abrir carta ${i+1}"><svg class="ic"><use href="#i-carta"/></svg></button>`).join('');
   return `<div class="objeto-generico"><span class="emoji">${emoji}</span><strong>${nombre}</strong>${papeles ? `<div class="papelitos">${papeles}</div>` : ''}</div>`;
 }
 function mostrar(m, diseno, del, vistos, previsualizacion = false) {
@@ -521,7 +555,8 @@ function mostrar(m, diseno, del, vistos, previsualizacion = false) {
 
 function preguntar(texto, cancelar) {
   const d = document.createElement('dialog');
-  d.innerHTML = `<p></p><form method="dialog" class="par">${cancelar ? '<button value="">Cancelar</button>' : ''}<button class="principal" value="si">Aceptar</button></form>`;
+  const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+  d.innerHTML = `<p></p><form method="dialog" class="par">${cancelar ? `<button value="" class="boton-carta">${ic('x')}Cancelar</button><button value="si" class="boton-carta peligro">${ic('borrar')}Eliminar</button>` : '<button class="principal" value="si">Entendido</button>'}</form>`;
   d.firstChild.textContent = texto; document.body.append(d); d.showModal();
   return new Promise(ok => d.onclose = () => { ok(d.returnValue === 'si'); d.remove() });
 }
@@ -529,7 +564,7 @@ function preguntar(texto, cancelar) {
 const linea = d => `<path d="${d}"/>`, punto = (x,y,c,r=3) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
 const aro = '<circle r="12"/>', cora = linea('M0 11C-18-2-9-16 0-6 9-16 18-2 0 11Z'), cuadro = '<rect x="-11" y="-11" width="22" height="22" rx="4"/>';
 const tres = (a,b,c) => punto(-9,3,a,4) + punto(0,-4,b,4) + punto(9,3,c,4), nada = aro + linea('M-8 8 8-8');
-const VIS = {'corazón':cora, rombo:linea('M0-12 10 0 0 12-10 0Z'), bola:'<ellipse cy="-6" rx="11" ry="4"/>' + linea('M-11-6V8C-11 13 11 13 11 8V-6'), estrella:cuadro + linea('M0-11V11M-11-3H11'),
+const VIS = {rectangular:'<rect x="-13" y="-8" width="26" height="16" rx="3"/>', kiss:linea('M0-13C2-6 13 0 11 10H-11C-13 0-2-6 0-13Z'), hilos:linea('M-12 3-6-4 0 4 6-4 12 3'), almendra:linea('M-11 4C-6-8 8-9 11-4 7 8-6 9-11 4Z'), flor:[0,1,2,3,4].map(n => punto(Math.cos(n*1.257)*8, Math.sin(n*1.257)*8, 0, 4.5)).join(''), 'corazón':cora, rombo:linea('M0-12 10 0 0 12-10 0Z'), bola:'<ellipse cy="-6" rx="11" ry="4"/>' + linea('M-11-6V8C-11 13 11 13 11 8V-6'), estrella:cuadro + linea('M0-11V11M-11-3H11'),
   campana:'<rect x="-7" y="-13" width="14" height="26" rx="3"/>' + linea('M0-13V13M-7-6H7'), liso:aro, rayas:aro + linea('M-10 4 4-10M-4 10 10-4M-9-6-6-9M6 9 9 6'),
   lunares:aro + tres(), puntitos:aro + tres(), corazones:aro + `<g transform="scale(.5)">${cora}</g>`, estrellas:aro + linea('M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2Z'), sin:nada, ninguna:nada, nada,
   doradas:'<circle r="5"/>' + linea('M0-13v4M0 9v4M-13 0h4M9 0h4M-9-9l3 3M6 6l3 3M9-9 6-6M-6 6l-3 3'),
