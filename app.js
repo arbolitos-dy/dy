@@ -261,9 +261,25 @@ const modeloDeMes = m => m.slice(5)==='12' ? 'arbol' : m.slice(5)==='01' ? 'fras
 // Mes de prueba: se desactiva solo cuando ese mes pasa a ser el activo
 const mesPrueba = () => { let m = mesActivo(); if (!cfg.prueba || m.slice(5) === cfg.prueba) return null; while (m.slice(5) !== cfg.prueba) m = sumarMes(m); return m };
 const enPrueba = m => m === mesPrueba();
-const leerPrueba = m => { try { return JSON.parse(localStorage.getItem('prueba-'+m)) || {regalos:[]} } catch { return {regalos:[]} } };
-const guardarPrueba = (m,p) => { try { localStorage.setItem('prueba-'+m, JSON.stringify(p)) } catch { avisar('No se pudo guardar la prueba') } };
-const delMes = () => enPrueba(mes) ? leerPrueba(mes).regalos : regalos.filter(r => r.para === persona && mesRegalo(r) === mes).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
+function leerPrueba(m) {
+  try {
+    const p = JSON.parse(localStorage.getItem('prueba-'+m)) || {};
+    p.regalos ||= [];
+    p.disenos ||= {};
+    // Migra el diseño único de versiones anteriores al usuario conectado.
+    if (p.diseno && !p.disenos[yo || 'el']) p.disenos[yo || 'el'] = p.diseno;
+    delete p.diseno;
+    return p;
+  } catch { return {regalos:[], disenos:{}} }
+}
+const guardarPrueba = (m,p) => {
+  try { localStorage.setItem('prueba-'+m, JSON.stringify(p)) }
+  catch { avisar('No se pudo guardar la prueba') }
+};
+const disenoPrueba = m => leerPrueba(m).disenos?.[persona] || null;
+const delMes = () => enPrueba(mes)
+  ? leerPrueba(mes).regalos.filter(r => r.para === persona)
+  : regalos.filter(r => r.para === persona && mesRegalo(r) === mes).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
 const cronologico = l => [...l].sort((a,b) => a.fecha.localeCompare(b.fecha) || a.t - b.t);
 const deArbol = () => cronologico(regalos.filter(r => r.para === persona));
 let listos = new Set(), serie = null, azarId = null;
@@ -291,7 +307,7 @@ function pintar() {
   const iconoDiario = persona === yo ? 'inbox' : 'outbox';
   $('ver').innerHTML = `<svg class="ic"><use href="#i-${iconoDiario}"/></svg>`;
   $('ver').setAttribute('aria-label', persona === yo ? 'Regalitos recibidos' : 'Regalitos enviados');
-  mostrar(mes, enPrueba(mes) ? leerPrueba(mes).diseno : disenos[persona+'-'+mes], del, vistos, mes === proximo && !enPrueba(mes));
+  mostrar(mes, enPrueba(mes) ? disenoPrueba(mes) : disenos[persona+'-'+mes], del, vistos, mes === proximo && !enPrueba(mes));
   const vistaProxima = mes === proximo && !enPrueba(mes), abierto = estaAbierto(mes);
   const textoAccion = vistaProxima ? (persona === yo ? 'Próximamente' : 'Dejar un regalito')
     : abierto ? 'Regalitos de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
@@ -376,7 +392,7 @@ function mostrarLista(cartas, titulo) {
     li.style.animationDelay = Math.min(i,8)*45 + 'ms';
     if (r.fecha !== dia) { dia = r.fecha; const t = document.createElement('li'); t.className = 'dia'; t.textContent = largo(new Date(dia+'T12:00')); nodos.unshift(t) }
     li.innerHTML = '<b>Cerrado</b><p></p>';
-    if (puedoLeer(r)) contenido(r).then(c => { li.firstChild.textContent = c.asunto || ''; li.lastChild.textContent = (c.cancion ? `♪ ${c.cancion.titulo}\n` : '') + c.texto });
+    if (puedoLeer(r)) contenido(r).then(c => { li.firstChild.textContent = c.asunto || ''; li.lastChild.textContent = (c.cancion ? `♪ ${c.cancion.titulo || 'Canción de YouTube'}\n` : '') + c.texto });
     li.onclick = () => abrir(r, lista);
     return nodos;
   }));
@@ -403,7 +419,7 @@ $('accion').onclick = () => {
   const ver = () => tres ? vista('vistaD3d', modelo).pintar(d) : $('vistaD').innerHTML = dibujar(m, d);
   opciones($('opD'), a.obj, d, ver); ver();
   $('okD').onclick = async () => {
-    if (enPrueba(m)) { guardarPrueba(m, {...leerPrueba(m), diseno:{...d}}); $('diseno').close(); return pintar() }
+    if (enPrueba(m)) { const p = leerPrueba(m); p.disenos ||= {}; p.disenos[persona] = {...d}; guardarPrueba(m, p); $('diseno').close(); return pintar() }
     if (estaAbierto(m) || esProximo(m)) { $('diseno').close(); return avisoProximo() }
     try { await doc('disenos', id).set(d); $('diseno').close() } catch (e) { preguntar('No se pudo guardar: ' + e.code) }
   };
@@ -442,7 +458,7 @@ $('nuevo').onsubmit = async e => {
   if (!asunto || (!texto && !cancion)) return;
   const m = editando ? mesRegalo(editando) : mes;
   if (enPrueba(m)) {
-    const p = leerPrueba(m), r = {id: editando?.id || 'p'+Date.now(), prueba:true, de: yo, para: yo === 'el' ? 'ella' : 'el', estilo: {...borrador}, fecha: editando?.fecha || hoy(), t: editando?.t || Date.now(), mes: m, asunto, texto, cancion};
+    const p = leerPrueba(m), r = {id: editando?.id || 'p'+Date.now(), prueba:true, de: yo, para: persona, estilo: {...borrador}, fecha: editando?.fecha || hoy(), t: editando?.t || Date.now(), mes: m, asunto, texto, cancion};
     p.regalos = cronologico([...p.regalos.filter(x => x.id !== r.id), r]); guardarPrueba(m, p);
     limpiar(); return avisar('Regalito de prueba guardado');
   }
