@@ -278,7 +278,7 @@ function pintar() {
   mostrar(mes, disenos[persona+'-'+mes], del, vistos, mes === proximo);
   const vistaProxima = mes === proximo, abierto = estaAbierto(mes);
   const textoAccion = vistaProxima ? (persona === yo ? 'Próximamente' : 'Dejar un regalito')
-    : abierto ? 'Ver regalitos de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
+    : abierto ? 'Regalitos de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
   const iconoAccion = abierto ? (persona === yo ? 'inbox' : 'outbox') : persona === yo ? 'pincel' : 'carta';
   $('accion').innerHTML = `<svg class="ic"><use href="#i-${iconoAccion}"/></svg>${textoAccion}`;
   // Si llega un recibo de lectura mientras la carta está abierta, oculta los
