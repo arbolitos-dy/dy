@@ -151,9 +151,16 @@ function abreDe(m) {
 // La fecha del árbol es la autoridad; así los registros antiguos también siguen el calendario anual.
 const abreRegistro = r => abreDe(mesRegalo(r));
 const cerrado = r => Date.now() < abreRegistro(r);
-const puedeEditar = r => r.de === yo && !cerrado(r);
-const puedoLeer = r => r.de === yo || !cerrado(r);
 const sumarMes = m => { const [a,n] = m.split('-').map(Number); return mesDe(new Date(a,n,1)); };
+const yaFueLeida = r => r.leidaPor === r.para || r.leida === true;
+// Consulta la versión más reciente del snapshot: una lectura registrada desde
+// el otro dispositivo debe revocar el permiso aunque la carta siga abierta.
+const puedeEditar = r => {
+  const vigente = regalos.find(x => x.id === r?.id) || r;
+  return !!vigente && vigente.de === yo && mesRegalo(vigente) === mesActivo()
+    && !estaAbierto(mesRegalo(vigente)) && !yaFueLeida(vigente);
+};
+const puedoLeer = r => r.de === yo || !cerrado(r);
 function mesActivo(fecha = new Date()) {
   let m = mesDe(fecha), hoy = new Date(fecha.getFullYear(),fecha.getMonth(),fecha.getDate()).getTime();
   // Avanza todos los meses que ya llegaron a su fecha de apertura,
@@ -193,6 +200,39 @@ async function contenido(r) {
   if (!cache.has(r.id)) cache.set(r.id, (await doc('cartas', r.id).get()).data());
   return cache.get(r.id);
 }
+const lecturasEnProceso = new Set();
+const lecturasRegistradas = new Set();
+let avisoErrorLectura = false;
+async function marcarComoLeida(r) {
+  if (r.para !== yo || cerrado(r) || yaFueLeida(r) || lecturasEnProceso.has(r.id) || lecturasRegistradas.has(r.id)) return;
+  lecturasEnProceso.add(r.id);
+  try {
+    // El recibo se guarda en el documento del regalo para que el remitente
+    // también vea el cambio desde su sesión y otro dispositivo.
+    await doc('regalos', r.id).update({
+      leidaPor: yo,
+      leidaEn: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    r.leidaPor = yo;
+    const local = regalos.find(x => x.id === r.id);
+    if (local) local.leidaPor = yo;
+    lecturasRegistradas.add(r.id);
+  } catch (e) {
+    console.warn('No se pudo registrar la lectura en Firestore:', e);
+    if (!avisoErrorLectura) {
+      avisoErrorLectura = true;
+      avisar('No se pudo sincronizar la lectura. Revisa que las reglas de Firestore permitan al destinatario registrar que leyó la carta.');
+    }
+  } finally {
+    lecturasEnProceso.delete(r.id);
+  }
+}
+function sincronizarLecturasLocales() {
+  const ids = new Set(leer());
+  for (const r of regalos) {
+    if (r.para === yo && ids.has(r.id) && !yaFueLeida(r)) void marcarComoLeida(r);
+  }
+}
 function escribir(lote, {id, asunto = '', texto, ...meta}) {
   lote.set(doc('regalos', id), meta);
   lote.set(doc('cartas', id), {asunto, texto, de: meta.de, abre: meta.abre});
@@ -230,10 +270,8 @@ function pintar() {
     return b;
   }));
   const del = delMes(), vistos = leer();
-  const dato = (t,n) => `<div><span>${t}</span><b>${n}</b></div>`;
-  // Debajo del objeto solo mostramos el total de regalitos; el estado de apertura
-  // se comunica dentro de cada carta que todavía está cerrada.
-  $('cuenta').innerHTML = dato(del.length === 1 ? 'Regalito' : 'Regalitos', del.length);
+  // Contador compacto en una sola cápsula, sin desplazar el área del modelo.
+  $('cuenta').innerHTML = `<div class="contador-regalos"><svg class="ic" aria-hidden="true"><use href="#i-regalo"/></svg><b>${del.length}</b><span>${del.length === 1 ? 'regalito' : 'regalitos'}</span></div>`;
   const iconoDiario = persona === yo ? 'inbox' : 'outbox';
   $('ver').innerHTML = `<svg class="ic"><use href="#i-${iconoDiario}"/></svg>`;
   $('ver').setAttribute('aria-label', persona === yo ? 'Cartas recibidas' : 'Cartas enviadas');
@@ -243,6 +281,13 @@ function pintar() {
     : abierto ? 'Mostrar cartas de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
   const iconoAccion = abierto ? (persona === yo ? 'inbox' : 'outbox') : persona === yo ? 'pincel' : 'carta';
   $('accion').innerHTML = `<svg class="ic"><use href="#i-${iconoAccion}"/></svg>${textoAccion}`;
+  // Si llega un recibo de lectura mientras la carta está abierta, oculta los
+  // controles de edición inmediatamente y deja la lectura disponible.
+  if ($('carta').open && actual) {
+    const editable = puedeEditar(actual);
+    $('editar').hidden = $('borrar').hidden = !editable;
+    $('accionesCarta').hidden = !editable;
+  }
 }
 const pestana = new WeakMap();
 function opciones(caja, grupos, valores, alCambiar) {
@@ -276,14 +321,19 @@ async function abrir(r, lista) {
   $('cartaAsunto').textContent = c.asunto || '';
   $('cartaTexto').textContent = c.texto;
   $('cartaPie').textContent = largo(new Date(r.fecha+'T12:00'));
-  $('editar').hidden = $('borrar').hidden = !puedeEditar(r);
+  const editable = puedeEditar(r);
+  $('editar').hidden = $('borrar').hidden = !editable;
+  $('accionesCarta').hidden = !editable;
   const n = serie ? serie.findIndex(x => x.id === r.id) : -1, varias = n >= 0 && serie.length > 1;
   $('paso').hidden = !varias; $('carta').classList.toggle('enserie', varias);
   if (varias) { $('pos').textContent = `${n+1} de ${serie.length}`; $('prev').disabled = !n; $('next').disabled = n === serie.length-1 }
   $('carta').showModal();
-  if (r.para === yo && !cerrado(r) && !leer().includes(r.id)) {
-    try { localStorage.setItem('vistos-'+yo, JSON.stringify([...leer(), r.id])) } catch {}
-    pintar();
+  if (r.para === yo && !cerrado(r)) {
+    if (!leer().includes(r.id)) {
+      try { localStorage.setItem('vistos-'+yo, JSON.stringify([...leer(), r.id])) } catch {}
+      pintar();
+    }
+    void marcarComoLeida(r);
   }
 }
 function limpiar() { editando = null; $('nuevo').reset(); $('escribir').close(); pintar() }
@@ -292,6 +342,7 @@ function redactar(m) {
   $('vistaR').hidden = tres; $('vistaR3d').hidden = !tres;
   const ver = () => tres ? vista('vistaR3d', modelo==='frasco' ? 'estrella' : 'regalo').pintar(borrador) : $('vistaR').innerHTML = `<svg viewBox="-24 -24 48 48">${a.dibujo(borrador)}</svg>`;
   borrador = elegir(a.regalo, editando?.estilo);
+  if (!editando) pestana.set($('opR'), 0);
   opciones($('opR'), a.regalo, borrador, ver); ver();
   $('destino').textContent = editando ? 'Editar regalito' : 'Nuevo regalito';
   $('escribir').showModal();
@@ -340,15 +391,17 @@ $('cerrar').onclick = () => $('carta').close();
 $('cancelar').onclick = limpiar;
 
 $('editar').onclick = async () => {
-  if (!puedeEditar(actual)) return avisar('Este arbolito ya está abierto y sus cartas quedaron cerradas para edición.');
+  if (!puedeEditar(actual)) return avisar('Esta carta ya no se puede editar: el árbol está cerrado o la otra persona ya la leyó.');
   const c = await contenido(actual);
+  if (!puedeEditar(actual)) return avisar('La otra persona ya leyó esta carta o el árbol dejó de estar activo.');
   editando = actual;
   $('asunto').value = c.asunto || ''; $('texto').value = c.texto;
   $('carta').close(); redactar(mesRegalo(actual));
 };
 $('borrar').onclick = async () => {
-  if (!puedeEditar(actual)) return avisar('Este arbolito ya está abierto. No se pueden borrar sus cartas.');
+  if (!puedeEditar(actual)) return avisar('Esta carta ya no se puede eliminar: el árbol está cerrado o la otra persona ya la leyó.');
   if (!await preguntar('¿Borrar este regalito para siempre?', true)) return;
+  if (!puedeEditar(actual)) return avisar('La otra persona ya leyó esta carta o el árbol dejó de estar activo.');
   const lote = db.batch();
   lote.delete(doc('regalos', actual.id)); lote.delete(doc('cartas', actual.id));
   $('carta').close(); $('lista').close();
@@ -420,14 +473,19 @@ $('login').onsubmit = async e => {
 firebase.auth().onAuthStateChanged(u => {
   if (parar) parar(); if (parar2) parar2();
   clearTimeout(relojApertura);
-  cache.clear(); regalos = []; disenos = {}; listos = new Set(); editando = null; $('nuevo').reset();
+  cache.clear(); regalos = []; disenos = {}; listos = new Set(); editando = null;
+  lecturasEnProceso.clear(); lecturasRegistradas.clear(); avisoErrorLectura = false;
+  $('nuevo').reset();
   document.querySelectorAll('dialog').forEach(d => d.close());
   yo = u ? (u.email === cfg.correos.ella ? 'ella' : 'el') : null;
   $('login').hidden = !!u; $('app').hidden = $('menu').hidden = !u;
   if (!u) { clearTimeout(relojApertura); return; }
   persona = yo === 'el' ? 'ella' : 'el'; mes = mesActivo(); pintar(); programarApertura();
   const fallo = e => { avisar('No se pudieron leer los datos: ' + e.code); listos.add('r').add('d'); pintar() };
-  parar = db.collection('regalos').onSnapshot(s => { regalos = s.docs.map(d => ({id: d.id, ...d.data()})); listos.add('r'); pintar() }, fallo);
+  parar = db.collection('regalos').onSnapshot(s => {
+    regalos = s.docs.map(d => ({id: d.id, ...d.data()}));
+    listos.add('r'); sincronizarLecturasLocales(); pintar();
+  }, fallo);
   parar2 = db.collection('disenos').onSnapshot(s => { disenos = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); listos.add('d'); pintar() }, fallo);
 });
 $('menu').onclick = () => $('opciones').showModal();
