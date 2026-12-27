@@ -363,7 +363,7 @@ function mostrarLista(cartas, titulo) {
   $('lista').showModal();
 }
 function avisoProximo() {
-  avisar('Aún no se puede, príncipe o princesa. Este arbolito abrirá cuando llegue su mes.');
+  avisar('Aún no se puede. Este arbolito abrirá cuando llegue su mes, no coma ansias mi vida.');
 }
 $('accion').onclick = () => {
   if (esProximo(mes)) return avisoProximo();
@@ -371,7 +371,7 @@ $('accion').onclick = () => {
     // Abrir el recorrido carta por carta, desde la primera escrita hasta la última.
     // El diario general sigue disponible desde su propio botón (inbox/outbox).
     const cartas = cronologico(delMes().filter(puedoLeer));
-    if (!cartas.length) return avisar('Aún no hay cartas para este mes.');
+    if (!cartas.length) return avisar('Aún no hay regalitos para este mes.');
     return abrir(cartas[0], cartas);
   }
   if (persona !== yo) { editando = null; return redactar(mes) }
@@ -399,9 +399,9 @@ $('editar').onclick = async () => {
   $('carta').close(); redactar(mesRegalo(actual));
 };
 $('borrar').onclick = async () => {
-  if (!puedeEditar(actual)) return avisar('Esta carta ya no se puede eliminar: el árbol está cerrado o la otra persona ya la leyó.');
+  if (!puedeEditar(actual)) return avisar('Este regalito ya no se puede eliminar: el árbol está cerrado o la otra persona ya lo leyó.');
   if (!await preguntar('¿Borrar este regalito para siempre?', true)) return;
-  if (!puedeEditar(actual)) return avisar('La otra persona ya leyó esta carta o el árbol dejó de estar activo.');
+  if (!puedeEditar(actual)) return avisar('La otra persona ya leyó este regalito o el árbol dejó de estar activo.');
   const lote = db.batch();
   lote.delete(doc('regalos', actual.id)); lote.delete(doc('cartas', actual.id));
   $('carta').close(); $('lista').close();
@@ -414,7 +414,7 @@ $('nuevo').onsubmit = async e => {
   if (!asunto || !texto) return;
   const m = editando ? mesRegalo(editando) : mes;
   if (esProximo(m)) { avisoProximo(); return }
-  if (estaAbierto(m) || (editando && !puedeEditar(editando))) { avisar('Este arbolito ya está abierto. Las cartas no se pueden modificar.'); return }
+  if (estaAbierto(m) || (editando && !puedeEditar(editando))) { avisar('Este arbolito ya está abierto. Los regalitos no se pueden modificar.'); return }
   if (persona === yo && !editando) { avisar('Personaliza tu arbolito desde el botón principal.'); return }
   const r = editando ? {...editando, estilo: {...borrador}} : {id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
     para: persona, de: yo, estilo: {...borrador}, fecha: hoy(), t: Date.now(), mes: m, abre: abreDe(m)};
@@ -433,7 +433,7 @@ $('azar').onclick = () => {
   persona = yo; mes = mesRegalo(r); pintar(); azarId = r.id;
   if (hay3d && modeloDeMes(mes)) vistas.escena3d.enfocar(r.id); else abrir(r);
 };
-$('ver').onclick = () => mostrarLista(deArbol(), persona === yo ? 'Cartas recibidas' : 'Cartas enviadas');
+$('ver').onclick = () => mostrarLista(deArbol(), persona === yo ? 'Regalitos recibidos' : 'Regalitos enviados');
 $('salir').onclick = () => firebase.auth().signOut();
 $('exportar').onclick = async () => {
   try {
