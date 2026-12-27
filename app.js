@@ -315,8 +315,8 @@ async function abrir(r, lista) {
   serie = lista !== undefined ? lista : azarId === r.id ? null : cronologico(regalos.filter(x => x.para === r.para && mesRegalo(x) === mesRegalo(r)));
   azarId = null;
   const diasRestantes = Math.max(0, Math.ceil((abreRegistro(r) - Date.now()) / 864e5));
-  const espera = diasRestantes === 1 ? 'Queda 1 día' : `Quedan ${diasRestantes} días`;
-  let c = {asunto:'Todavía cerrado', texto:espera};
+  const espera = diasRestantes === 1 ? 'Queda 1 día' : `Quedan ${diasRestantes} días para abrir este arbolito y ver este mensaje.`;
+  let c = {asunto:'Cerrado', texto:espera};
   if (puedoLeer(r)) try { c = await contenido(r) } catch (e) { return avisar('No se pudo abrir: ' + e.code) }
   $('cartaAsunto').textContent = c.asunto || '';
   $('cartaTexto').textContent = c.texto;
