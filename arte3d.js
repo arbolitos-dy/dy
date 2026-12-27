@@ -270,7 +270,7 @@ function bombon3d(estilo) {
   const e=elegir(ARTE['02'].regalo,estilo), g=new THREE.Group(), o=ARTE['02'].regalo;
   const c=o[1][2][e.color], ch=o[3][2][e.chispas], h=ALTO[e.forma], brillo={shininess:90,specular:0x555555};
   if (e.forma==='cuadrado') pieza(g,redondeada(.42,h,.11),c,0,h/2,0,brillo);
-  else if (e.forma==='corazón') { const x=extruir('corazón',.23,.11); x.rotateX(-Math.PI/2); pieza(g,x,c,0,h/2,0,brillo) }
+  else if (e.forma==='corazón') { const x=extruir('corazón',.18,h); x.rotateX(-Math.PI/2); pieza(g,x,c,0,h/2,0,brillo) }
   else if (e.forma==='redondo') pieza(g,esfera(.22),c,0,h/2,0,brillo).scale.y=h/.44;
   else pieza(g,new THREE.LatheGeometry([[0,0],[.23,0],[.245,.04],[.2,.13],[.11,.21],[.05,.28],[.018,.35],[0,.37]].map(([a,b])=>new THREE.Vector2(a,b)),32),c,0,0,0,brillo);
   // Altura de la superficie a una distancia r del centro
@@ -301,26 +301,62 @@ function franja(pts, eje, w) {
 }
 const K_CAJA = 1.12;
 function caja3d(mundo, diseno) {
-  const d=elegir(ARTE['02'].obj,diseno), o=ARTE['02'].obj, color=o[1][2][d.color], cinta=o[2][2][d.lazo];
-  const pts=contorno(d.forma), oro='#cdb07a';
-  const losa=(padre,p,k,alto,c,y,hueco)=>{
-    const V=n=>p.map(([x,z])=>new THREE.Vector2(x*n,z*n));
-    const f=new THREE.Shape(V(k)); if(hueco) f.holes.push(new THREE.Path(V(hueco)));
-    const geo=new THREE.ExtrudeGeometry(f,{depth:alto,bevelEnabled:false}); geo.rotateX(-Math.PI/2);
-    return pieza(padre,geo,c,0,y,0,{shininess:30,specular:0x222222});
+  const d=elegir(ARTE['02'].obj,diseno), o=ARTE['02'].obj;
+  const color=o[1][2][d.color], cinta=o[2][2][d.lazo];
+  const pts=contorno(d.forma), oro='#cdb07a', interior='#f8eee7';
+  const ruta=(p,escala)=>{
+    const r=new THREE.Shape();
+    const puntos=p.map(([x,z])=>new THREE.Vector2(x*escala,z*escala));
+    r.moveTo(puntos[0].x,puntos[0].y);
+    for(let i=1;i<puntos.length;i++)r.lineTo(puntos[i].x,puntos[i].y);
+    r.closePath();
+    return r;
   };
-  // La misma base redonda del arbolito
+  const losa=(padre,p,escala,alto,c,y)=>{
+    const geo=new THREE.ExtrudeGeometry(ruta(p,escala),{depth:alto,bevelEnabled:false,curveSegments:20});
+    geo.rotateX(-Math.PI/2);
+    return pieza(padre,geo,c,0,y,0,{side:THREE.DoubleSide,shininess:105,specular:0x777777});
+  };
+  // Un anillo extruido construye simultáneamente la pared exterior, la interior
+  // y el borde superior: evita las caras completas superpuestas que deformaban
+  // visualmente el hueco del corazón.
+  const anillo=(padre,p,exterior,interiorEscala,alto,c,y)=>{
+    const forma=ruta(p,exterior), hueco=ruta(p,interiorEscala);
+    forma.holes.push(hueco);
+    const geo=new THREE.ExtrudeGeometry(forma,{depth:alto,bevelEnabled:false,curveSegments:20});
+    geo.rotateX(-Math.PI/2);
+    return pieza(padre,geo,c,0,y,0,{side:THREE.DoubleSide,shininess:105,specular:0x777777});
+  };
+
+  // Peana suave, en el mismo lenguaje visual de los otros modelos.
   pieza(mundo,cil(2.5,2.5,.1,120),'#fcecea',0,.12);
   pieza(mundo,cil(2.34,2.4,.18,90),'#e3b7bb',0,-.02);
   pieza(mundo,new THREE.TorusGeometry(2.39,.03,8,120),'#fff6ef',0,0).rotation.x=Math.PI/2;
+
   const caja=new THREE.Group(); caja.position.y=.24; caja.scale.setScalar(K_CAJA); mundo.add(caja);
-  losa(caja,pts,1,.07,color,-.07); losa(caja,pts,1,.34,color,0,.93); losa(caja,pts,.93,.012,'#f6e9de',0);
-  losa(caja,pts,1.006,.025,oro,.34,.925); losa(caja,pts,1.012,.09,cinta,.12,.996);
+  // Cavidad real: un suelo marfil y una sola pared hueca, siguiendo el corazón.
+  losa(caja,pts,.86,.05,interior,-.022);
+  anillo(caja,pts,1,.86,.31,color,.004);
+  // Forro interior muy fino y moldura dorada alrededor de la boca.
+  anillo(caja,pts,.858,.835,.265,'#f3e4e1',.022);
+  anillo(caja,pts,1.015,.855,.028,oro,.302);
+  anillo(caja,pts,1.012,.995,.052,cinta,.105);
+  anillo(caja,pts,1.014,1.003,.009,'#f8e9d8',.265);
+
+  // Tapa entreabierta, con cara interior clara y ribete fino.
   const tapa=new THREE.Group(), ys=pts.map(p=>p[1]), min=Math.min(...ys), max=Math.max(...ys), ang=1.3;
-  losa(tapa,pts,1.02,.14,color,0); losa(tapa,pts,.9,.006,oro,.14,.875);
-  losa(tapa,franja(pts,0,.085),1.022,.028,cinta,.141); losa(tapa,franja(pts,1,.085),1.022,.031,cinta,.141);
-  lazo3d(tapa,cinta,.23,2.6,.22).rotation.x=-Math.PI/2;
-  tapa.scale.setScalar(.84); tapa.rotation.x=ang; tapa.position.set(0,-min*.84*Math.sin(ang)-.07,-max-.15+min*.84*Math.cos(ang)); caja.add(tapa);
+  losa(tapa,pts,1.02,.12,color,0);
+  losa(tapa,pts,.90,.012,'#fff8f0',.12);
+  anillo(tapa,pts,1.025,.89,.022,oro,.132);
+  losa(tapa,franja(pts,0,.085),1.03,.026,cinta,.145);
+  lazo3d(tapa,cinta,.22,2.45,.2).rotation.x=-Math.PI/2;
+  tapa.scale.setScalar(.84);
+  tapa.rotation.x=ang;
+  tapa.position.set(0,-min*.84*Math.sin(ang)-.07,-max-.15+min*.84*Math.cos(ang));
+  tapa.userData.homePosition=tapa.position.clone();
+  tapa.userData.homeRotation=tapa.rotation.clone();
+  caja.add(tapa);
+  return tapa;
 }
 // Lugares para los bombones que existen, centrados dentro de la caja
 function huecos(forma, n) {
@@ -356,12 +392,12 @@ function Vista3D(cont, modelo='arbol') {
   escena.add(mundo,sol,new T.HemisphereLight(0xffffff,0xe8c6ca,.85));
   const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches, dedos=new Map();
   const vuelta=d=>Math.atan2(Math.sin(d),Math.cos(d));
-  let regalos=[],luces=[],datos=[],abrir,previos,firma,giro=-.25,meta=null,movido=0,zoom=1,sep=0,sel=null,activo=false,p=0,W,H,antes=0,tapaFrasco=null,animacion;
+  let regalos=[],luces=[],datos=[],abrir,previos,firma,giro=-.25,meta=null,movido=0,zoom=1,sep=0,sel=null,activo=false,p=0,W,H,antes=0,tapaFrasco=null,tapaCaja=null,animacion;
   const enfocar=g=>{
     if(!g||activo)return;
     const r=datos[g.userData.i]; if(!r)return;
     sel=g; activo=true;
-    meta=modelo==='caja'?giro-vuelta(giro):giro+vuelta(Math.atan2(g.position.z,g.position.x)-Math.PI/2-giro);
+    meta=giro+vuelta(Math.atan2(g.position.z,g.position.x)-Math.PI/2-giro);
     setTimeout(async()=>{await abrir(r);if(!document.querySelector('dialog[open]'))activo=false},quieto?50:1000);
   };
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);dedos.set(e.pointerId,[e.clientX,e.clientY]);if(dedos.size===1)movido=0;else movido=99;sep=0};
@@ -402,9 +438,9 @@ function Vista3D(cont, modelo='arbol') {
         cam.position.lerp(new T.Vector3(0,2.65,4.4),e);mira.lerp(new T.Vector3(0,1.45,.05),e);
         if(tapaFrasco){tapaFrasco.position.y=1.94+e*.3;tapaFrasco.rotation.z=-e*.5;tapaFrasco.rotation.x=-e*.12}
       }else if(modelo==='caja'){
-        const {carta,y}=sel.userData;
-        cam.position.lerp(new T.Vector3(0,3.6,4.6),e);mira.lerp(new T.Vector3(0,1.35,.5),e);
-        if(carta){carta.visible=e>.05;carta.position.y=carta.userData.y+e*.4;carta.rotation.y=-giro}
+        const {carta}=sel.userData;
+        cam.position.lerp(new T.Vector3(0,3.35,4.35),e);mira.lerp(new T.Vector3(0,.98,.42),e);
+        if(carta){carta.visible=e>.05;carta.position.y=carta.userData.y+e*.48;carta.rotation.y=-giro}
       }else{
         const y=sel.userData.y,{tapa,carta}=sel.userData,fuera=sel.userData.rad*1.3;
         cam.position.lerp(new T.Vector3(0,y+2.7,fuera+4),e);mira.lerp(new T.Vector3(0,y+1.15,fuera),e);
@@ -412,9 +448,14 @@ function Vista3D(cont, modelo='arbol') {
         if(carta){carta.visible=e>.05;carta.position.y=carta.userData.y+e*.45;carta.rotation.y=-(giro+sel.rotation.y)}
       }
     }else if(tapaFrasco){tapaFrasco.position.y=1.94;tapaFrasco.rotation.set(0,0,0)}
+    if(tapaCaja){
+      const q=sel&&modelo==='caja'?e:0, hp=tapaCaja.userData.homePosition, hr=tapaCaja.userData.homeRotation;
+      tapaCaja.position.set(hp.x,hp.y+q*.12,hp.z-q*.06);
+      tapaCaja.rotation.set(hr.x+q*.14,hr.y,hr.z);
+    }
     cam.lookAt(mira);
     if(meta!==null){giro+=(meta-giro)*Math.min(1,dt*7);if(!activo)meta=null}
-    else if(!dedos.size&&!quieto)giro+=modelo==='caja'?(Math.sin(t/2600)*.24-giro)*dt:dt*(esPieza?.6:.13);
+    else if(!dedos.size&&!quieto)giro+=dt*.13;
     mundo.rotation.y=giro;
     luces.forEach((l,n)=>{if(l.material.emissiveIntensity!==undefined)l.material.emissiveIntensity=.35+.3*Math.sin(t/500+n*1.7)});
     for(const g of regalos){
@@ -423,8 +464,8 @@ function Vista3D(cont, modelo='arbol') {
         g.position.x=u.x*(1-esta*.85);g.position.z=u.z*(1-esta*.85);g.position.y=u.y+(1-caida)*(1-caida)*.55+esta*(2.24-u.y);
         g.rotation.y=u.rotY;
       }else if(modelo==='caja'){
-        g.position.set(u.x*(1-esta),u.y+(1-caida)*(1-caida)*2+esta*(1.3-u.y),u.z*(1-esta)+esta*.6);
-        g.scale.setScalar(u.esc+esta*(1.25-u.esc)); g.rotation.y=u.rotY+esta*Math.PI*2;
+        g.position.set(u.x*(1-esta*.28),u.y+(1-caida)*(1-caida)*1.2+esta*.34,u.z*(1-esta*.24)+esta*.16);
+        g.scale.setScalar(u.esc*(1+esta*.28)); g.rotation.y=u.rotY+esta*.22;
       }else{
         g.position.y=u.y+(1-caida)*(1-caida)*2.5;
         g.position.x=u.x*(1+esta*.3);g.position.z=u.z*(1+esta*.3);g.position.y+=esta*.85;
@@ -443,7 +484,7 @@ function Vista3D(cont, modelo='arbol') {
       const f=JSON.stringify([modelo,diseno,lista.map(r=>[r.id,r.estilo,esNuevo(r)])]);if(f===firma)return;firma=f;
       for(const o of [...mundo.children]){o.traverse(m=>{m.geometry?.dispose();if(Array.isArray(m.material))m.material.forEach(a=>a.dispose());else m.material?.dispose()});mundo.remove(o)}
       const seleccionado=sel?.userData.id;
-      regalos=[];luces=[];tapaFrasco=null;
+      regalos=[];luces=[];tapaFrasco=null;tapaCaja=null;
       if(esPieza){sel=null;mundo.add(modelo==='bombon'?bombon3d(diseno):modelo==='estrella'?estrella3d(diseno):regalo3d(diseno));return}
       if(modelo==='frasco'){
         tapaFrasco=frasco3d(mundo,diseno);
@@ -464,15 +505,15 @@ function Vista3D(cont, modelo='arbol') {
           mundo.add(g);regalos.push(g);
         });
       }else if(modelo==='caja'){
-        caja3d(mundo,diseno);
+        tapaCaja=caja3d(mundo,diseno);
         const forma=elegir(ARTE['02'].obj,diseno).forma, {s,h}=huecos(forma,lista.length), esc=s/.56;
         const mismo=previos&&lista.some(r=>previos.has(r.id));
         h.forEach(([hx,hy],i)=>{
           const r=lista[i]; if(!r)return;
           const x=hx*K_CAJA, z=-hy*K_CAJA, k=esc*K_CAJA;
-          pieza(mundo,cil(.25*k,.19*k,.1*k,22,true),'#d9bd8c',x,.26+.05*k,z,{side:T.DoubleSide,flatShading:true});
-          const g=bombon3d(r.estilo); g.scale.setScalar(k); g.position.set(x,.27,z);
-          Object.assign(g.userData,{i,id:r.id,x,y:.27,z,esc:k,rotY:0,cae:mismo&&!previos.has(r.id)?performance.now():0});
+          const g=bombon3d(r.estilo); g.scale.setScalar(k);
+          const yPiso=.24+.026*K_CAJA; g.position.set(x,yPiso,z);
+          Object.assign(g.userData,{i,id:r.id,x,y:yPiso,z,esc:k,rotY:0,cae:mismo&&!previos.has(r.id)?performance.now():0});
           if(esNuevo(r))luces.push(pieza(g,esfera(.04),'#e8758c',0,g.userData.alto+.2,0,{emissive:'#e8758c',emissiveIntensity:.5}));
           mundo.add(g);regalos.push(g);
         });
