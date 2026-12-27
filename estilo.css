@@ -90,3 +90,47 @@ main{display:flex;flex-direction:column;min-height:100dvh;padding-bottom:env(saf
 .objeto-generico strong{font:italic 1.5rem Parisienne,cursive;color:var(--tinta)}
 .objeto-generico .papelitos{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;max-width:240px;margin-top:5px}
 .objeto-generico .papelito{width:34px;height:34px;min-height:34px;border:1px solid var(--linea);border-radius:50%;background:#fffaf5;color:var(--acento);font-size:17px}
+
+
+/* Contador de regalitos: cápsula discreta y consistente. */
+#cuenta { display:flex; justify-content:center; align-items:center; margin:0; }
+#cuenta .contador-regalos {
+  display:inline-flex; flex-direction:row; align-items:center; justify-content:center;
+  gap:7px; min-width:0; padding:6px 13px; min-height:34px;
+  border:1px solid var(--linea); border-radius:999px; background:#fffaf5;
+  box-shadow:0 3px 10px #8c5a6010;
+}
+#cuenta .contador-regalos .ic { width:16px; height:16px; color:var(--acento); stroke-width:1.7; }
+#cuenta .contador-regalos b { font:600 1rem/1 Jost,system-ui,sans-serif; color:var(--acento); }
+#cuenta .contador-regalos span { font:400 .72rem/1 Jost,system-ui,sans-serif; letter-spacing:.025em; color:var(--tenue); text-transform:none; }
+
+/* Los tres controles inferiores mantienen siempre sus dimensiones. */
+.botones { display:grid; grid-template-columns:54px 190px 54px; justify-content:center; align-items:center; gap:clamp(9px,3vw,16px); width:100%; }
+.botones > button { width:54px; min-width:54px; height:54px; min-height:54px; padding:0; flex:none; }
+.botones > #accion {
+  width:190px; min-width:190px; height:54px; min-height:54px; padding:0 9px;
+  border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  gap:7px; font-size:clamp(10px,3.1vw,13px); line-height:1;
+}
+.botones > #accion .ic { width:19px; height:19px; }
+
+/* Editar y eliminar comparten el lenguaje visual de Anterior/Siguiente. */
+#accionesCarta { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:10px; }
+#accionesCarta .boton-carta {
+  display:inline-flex; flex:1 1 0; align-items:center; justify-content:center; gap:7px;
+  width: min(44%, 150px); max-width:150px; min-height:40px; padding:0 13px;
+  border:1px solid var(--linea); border-radius:999px; background:#fffaf5;
+  color:var(--tenue); font:400 13px Jost,system-ui,sans-serif;
+}
+#accionesCarta #editar { color:var(--acento); }
+#accionesCarta #borrar { color:#a66d76; border-color:#ead6d5; }
+#accionesCarta .boton-carta .ic { width:16px; height:16px; }
+#accionesCarta .boton-carta:active { transform:scale(.97); }
+
+/* El formulario da más espacio al texto y destaca ligeramente el asunto. */
+#nuevo #asunto { font-size:1.25rem; line-height:1.35; padding:13px 5px 11px; }
+#nuevo #texto {
+  min-height:190px; height:30dvh; max-height:38dvh; padding:8px 5px;
+  font-size:1.22rem; line-height:33px; font-weight:500;
+  background:repeating-linear-gradient(#0000 0 32px,var(--linea) 32px 33px);
+}
