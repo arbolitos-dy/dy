@@ -274,11 +274,11 @@ function pintar() {
   $('cuenta').innerHTML = `<div class="contador-regalos"><svg class="ic" aria-hidden="true"><use href="#i-regalo"/></svg><b>${del.length}</b><span>${del.length === 1 ? 'regalito' : 'regalitos'}</span></div>`;
   const iconoDiario = persona === yo ? 'inbox' : 'outbox';
   $('ver').innerHTML = `<svg class="ic"><use href="#i-${iconoDiario}"/></svg>`;
-  $('ver').setAttribute('aria-label', persona === yo ? 'Cartas recibidas' : 'Cartas enviadas');
+  $('ver').setAttribute('aria-label', persona === yo ? 'Regalitos recibidos' : 'Regalitos enviados');
   mostrar(mes, disenos[persona+'-'+mes], del, vistos, mes === proximo);
   const vistaProxima = mes === proximo, abierto = estaAbierto(mes);
   const textoAccion = vistaProxima ? (persona === yo ? 'Próximamente' : 'Dejar un regalito')
-    : abierto ? 'Mostrar cartas de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
+    : abierto ? 'Ver regalitos de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
   const iconoAccion = abierto ? (persona === yo ? 'inbox' : 'outbox') : persona === yo ? 'pincel' : 'carta';
   $('accion').innerHTML = `<svg class="ic"><use href="#i-${iconoAccion}"/></svg>${textoAccion}`;
   // Si llega un recibo de lectura mientras la carta está abierta, oculta los
