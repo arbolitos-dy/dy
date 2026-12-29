@@ -388,31 +388,53 @@ function puesto(i) {
 function Vista3D(cont, modelo='arbol', opciones={}) {
   const T=THREE, esPieza=['regalo','estrella','bombon'].includes(modelo), conBase=opciones.conBase!==false;
   const ren=new T.WebGLRenderer({antialias:true,alpha:true}), el=ren.domElement;
-  ren.setPixelRatio(Math.min(devicePixelRatio,2));
+  // Menor coste de renderizado en móviles, manteniendo buena nitidez.
+  const limitePixelRatio=matchMedia('(max-width: 700px)').matches?1.5:2;
+  ren.setPixelRatio(Math.min(devicePixelRatio,limitePixelRatio));
   ren.shadowMap.enabled=true; ren.shadowMap.type=T.PCFSoftShadowMap; cont.replaceChildren(el);
   const escena=new T.Scene(), cam=new T.PerspectiveCamera(28,1,.1,80), mundo=new T.Group();
-  const sol=new T.DirectionalLight(0xfff0e6,.42); sol.position.set(3,7,5); sol.castShadow=true;
+  // Luz principal cálida + relleno suave: conserva volumen sin oscurecer la cara opuesta.
+  const sol=new T.DirectionalLight(0xfff0e6,.62); sol.position.set(3,7,5); sol.castShadow=true;
   sol.shadow.mapSize.set(1024,1024); sol.shadow.bias=-.001;
   Object.assign(sol.shadow.camera,{left:-3.5,right:3.5,top:5,bottom:-3}); sol.shadow.camera.updateProjectionMatrix();
-  escena.add(mundo,sol,new T.HemisphereLight(0xffffff,0xe8c6ca,.85));
+  const relleno=new T.DirectionalLight(0xfffaf7,.24); relleno.position.set(-4,3,-5);
+  escena.add(mundo,sol,relleno,new T.HemisphereLight(0xffffff,0xe8c6ca,.92));
   const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches, dedos=new Map();
   const vuelta=d=>Math.atan2(Math.sin(d),Math.cos(d));
-  let regalos=[],luces=[],datos=[],abrir,previos,firma,giro=-.25,rotX=0,meta=null,movido=0,zoom=1,sep=0,sel=null,activo=false,p=0,W,H,antes=0,tapaFrasco=null,tapaCaja=null,animacion;
+  const SENSIBILIDAD_GIRO=.01, FRICCION_GIRO=4.4;
+  let regalos=[],luces=[],datos=[],abrir,previos,firma,giro=-.25,velGiro=0,ultimaMuestra=0,meta=null,movido=0,zoom=1,sep=0,sel=null,activo=false,p=0,W,H,antes=0,tapaFrasco=null,tapaCaja=null,animacion;
   const enfocar=g=>{
     if(!g||activo)return;
     const r=datos[g.userData.i]; if(!r)return;
-    sel=g; activo=true;
+    sel=g; activo=true; velGiro=0;
     meta=giro+vuelta(Math.atan2(g.position.z,g.position.x)-Math.PI/2-giro);
     setTimeout(async()=>{await abrir(r);if(!document.querySelector('dialog[open]'))activo=false},quieto?50:1000);
   };
-  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);dedos.set(e.pointerId,[e.clientX,e.clientY]);if(dedos.size===1)movido=0;else movido=99;sep=0};
+  el.onpointerdown=e=>{
+    try{el.setPointerCapture(e.pointerId)}catch{}
+    dedos.set(e.pointerId,[e.clientX,e.clientY]);
+    if(dedos.size===1){movido=0;velGiro=0;ultimaMuestra=performance.now()}
+    else{movido=99;velGiro=0}
+    sep=0;
+  };
   el.onpointermove=e=>{
     const a=dedos.get(e.pointerId); if(!a||activo)return;
     const b=[e.clientX,e.clientY];dedos.set(e.pointerId,b);
-    if(dedos.size===2){const [u,v]=[...dedos.values()],s=Math.hypot(u[0]-v[0],u[1]-v[1]);if(sep)zoom=Math.min(1.2,Math.max(.55,zoom*sep/s));sep=s}
-    else{giro+=(b[0]-a[0])*.01;rotX=Math.max(-.58,Math.min(.58,rotX+(b[1]-a[1])*.008));movido+=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])}
+    if(dedos.size===2){
+      const [u,v]=[...dedos.values()],distancia=Math.hypot(u[0]-v[0],u[1]-v[1]);
+      if(sep&&distancia>0)zoom=Math.min(1.2,Math.max(.55,zoom*sep/distancia));
+      sep=distancia;velGiro=0;
+    }else{
+      const dx=b[0]-a[0],ahora=performance.now(),dt=Math.max(8,ahora-ultimaMuestra)/1000;
+      giro+=dx*SENSIBILIDAD_GIRO;
+      // Conserva velocidad angular al soltar, con un límite para evitar giros bruscos.
+      velGiro=Math.max(-3.2,Math.min(3.2,(dx*SENSIBILIDAD_GIRO/dt)*.34));
+      ultimaMuestra=ahora;
+      movido+=Math.abs(dx)+Math.abs(b[1]-a[1]);
+    }
   };
-  el.onpointercancel=e=>dedos.delete(e.pointerId);
+  el.onpointercancel=e=>{dedos.delete(e.pointerId);sep=0;if(!dedos.size)velGiro=0};
+  el.onlostpointercapture=e=>{dedos.delete(e.pointerId);sep=0};
   el.onpointerup=e=>{
     dedos.delete(e.pointerId);sep=0;if(dedos.size||movido>10||!abrir||activo)return;
     const b=el.getBoundingClientRect(),rayo=new T.Raycaster();
@@ -460,8 +482,11 @@ function Vista3D(cont, modelo='arbol', opciones={}) {
     }
     cam.lookAt(mira);
     if(meta!==null){giro+=(meta-giro)*Math.min(1,dt*7);if(!activo)meta=null}
-    else if(!dedos.size&&!quieto)giro+=dt*.13;
-    mundo.rotation.set(rotX,giro,0);
+    else if(!dedos.size&&!quieto){
+      if(Math.abs(velGiro)>.006){giro+=velGiro*dt;velGiro*=Math.exp(-FRICCION_GIRO*dt)}
+      else{velGiro=0;giro+=dt*.13}
+    }else if(quieto)velGiro=0;
+    mundo.rotation.y=giro;
     luces.forEach((l,n)=>{if(l.material.emissiveIntensity!==undefined)l.material.emissiveIntensity=.35+.3*Math.sin(t/500+n*1.7)});
     for(const g of regalos){
       const u=g.userData,caida=u.cae?Math.min(1,(performance.now()-u.cae)/900):1,esta=g===sel?e:0;
