@@ -290,7 +290,7 @@ const Musica = (() => {
       const cab = crear('div','youtube-search-brand');
       const marca = crear('span','youtube-mark');
       marca.innerHTML = icono();
-      cab.append(marca,crear('strong','','Buscar canciones en YouTube'));
+      cab.append(marca,crear('strong','','Busque la canción'));
 
       const buscador = crear('div','youtube-search-row');
       const campo = crear('div','youtube-search-field');
