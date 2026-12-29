@@ -322,6 +322,29 @@ const Musica = (() => {
       });
 
       const actualizarLimpiar = () => { limpiarBtn.hidden = !input.value.length; };
+      // En móviles, el teclado puede reducir el viewport visual después del foco.
+      // Recentramos el campo dentro de la hoja también después de ese reajuste.
+      const revelarCampo = () => {
+        const dialogo = caja.closest('dialog');
+        if (!dialogo || !dialogo.open) return;
+        const campoVisible = () => {
+          if (!input.isConnected) return;
+          const r = input.getBoundingClientRect();
+          const d = dialogo.getBoundingClientRect();
+          const margenSuperior = 54, margenInferior = 28;
+          if (r.top < d.top + margenSuperior || r.bottom > d.bottom - margenInferior) {
+            dialogo.scrollBy({
+              top: r.top - d.top - Math.max(margenSuperior, (d.height - r.height) / 2),
+              behavior: 'smooth'
+            });
+          }
+        };
+        requestAnimationFrame(campoVisible);
+        setTimeout(campoVisible, 180);
+        setTimeout(campoVisible, 420);
+      };
+      input.addEventListener('focus', revelarCampo);
+      input.addEventListener('click', revelarCampo);
       input.addEventListener('input', actualizarLimpiar);
       input.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
@@ -350,7 +373,8 @@ const Musica = (() => {
       caja.replaceChildren(form);
       requestAnimationFrame(() => {
         form.scrollIntoView({block:'nearest', behavior:'smooth'});
-        input.focus({preventScroll:true});
+        // El foco normal permite que el teclado móvil se abra al entrar al buscador.
+        input.focus();
       });
     }
 
