@@ -397,7 +397,7 @@ function Vista3D(cont, modelo='arbol', opciones={}) {
   escena.add(mundo,sol,new T.HemisphereLight(0xffffff,0xe8c6ca,.85));
   const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches, dedos=new Map();
   const vuelta=d=>Math.atan2(Math.sin(d),Math.cos(d));
-  let regalos=[],luces=[],datos=[],abrir,previos,firma,giro=-.25,meta=null,movido=0,zoom=1,sep=0,sel=null,activo=false,p=0,W,H,antes=0,tapaFrasco=null,tapaCaja=null,animacion;
+  let regalos=[],luces=[],datos=[],abrir,previos,firma,giro=-.25,rotX=0,meta=null,movido=0,zoom=1,sep=0,sel=null,activo=false,p=0,W,H,antes=0,tapaFrasco=null,tapaCaja=null,animacion;
   const enfocar=g=>{
     if(!g||activo)return;
     const r=datos[g.userData.i]; if(!r)return;
@@ -410,7 +410,7 @@ function Vista3D(cont, modelo='arbol', opciones={}) {
     const a=dedos.get(e.pointerId); if(!a||activo)return;
     const b=[e.clientX,e.clientY];dedos.set(e.pointerId,b);
     if(dedos.size===2){const [u,v]=[...dedos.values()],s=Math.hypot(u[0]-v[0],u[1]-v[1]);if(sep)zoom=Math.min(1.2,Math.max(.55,zoom*sep/s));sep=s}
-    else{giro+=(b[0]-a[0])*.01;movido+=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])}
+    else{giro+=(b[0]-a[0])*.01;rotX=Math.max(-.58,Math.min(.58,rotX+(b[1]-a[1])*.008));movido+=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])}
   };
   el.onpointercancel=e=>dedos.delete(e.pointerId);
   el.onpointerup=e=>{
@@ -461,7 +461,7 @@ function Vista3D(cont, modelo='arbol', opciones={}) {
     cam.lookAt(mira);
     if(meta!==null){giro+=(meta-giro)*Math.min(1,dt*7);if(!activo)meta=null}
     else if(!dedos.size&&!quieto)giro+=dt*.13;
-    mundo.rotation.y=giro;
+    mundo.rotation.set(rotX,giro,0);
     luces.forEach((l,n)=>{if(l.material.emissiveIntensity!==undefined)l.material.emissiveIntensity=.35+.3*Math.sin(t/500+n*1.7)});
     for(const g of regalos){
       const u=g.userData,caida=u.cae?Math.min(1,(performance.now()-u.cae)/900):1,esta=g===sel?e:0;
