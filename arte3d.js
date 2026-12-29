@@ -388,17 +388,15 @@ function puesto(i) {
 function Vista3D(cont, modelo='arbol', opciones={}) {
   const T=THREE, esPieza=['regalo','estrella','bombon'].includes(modelo), conBase=opciones.conBase!==false;
   const ren=new T.WebGLRenderer({antialias:true,alpha:true}), el=ren.domElement;
-  // Menor coste de renderizado en móviles, manteniendo buena nitidez.
-  const limitePixelRatio=matchMedia('(max-width: 700px)').matches?1.5:2;
-  ren.setPixelRatio(Math.min(devicePixelRatio,limitePixelRatio));
+  // Conserva la resolución HD original también en móviles.
+  ren.setPixelRatio(Math.min(devicePixelRatio,2));
   ren.shadowMap.enabled=true; ren.shadowMap.type=T.PCFSoftShadowMap; cont.replaceChildren(el);
   const escena=new T.Scene(), cam=new T.PerspectiveCamera(28,1,.1,80), mundo=new T.Group();
-  // Luz principal cálida + relleno suave: conserva volumen sin oscurecer la cara opuesta.
-  const sol=new T.DirectionalLight(0xfff0e6,.62); sol.position.set(3,7,5); sol.castShadow=true;
+  // Iluminación original: conserva contraste, sombras y aspecto natural de los materiales.
+  const sol=new T.DirectionalLight(0xfff0e6,.42); sol.position.set(3,7,5); sol.castShadow=true;
   sol.shadow.mapSize.set(1024,1024); sol.shadow.bias=-.001;
   Object.assign(sol.shadow.camera,{left:-3.5,right:3.5,top:5,bottom:-3}); sol.shadow.camera.updateProjectionMatrix();
-  const relleno=new T.DirectionalLight(0xfffaf7,.24); relleno.position.set(-4,3,-5);
-  escena.add(mundo,sol,relleno,new T.HemisphereLight(0xffffff,0xe8c6ca,.92));
+  escena.add(mundo,sol,new T.HemisphereLight(0xffffff,0xe8c6ca,.85));
   const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches, dedos=new Map();
   const vuelta=d=>Math.atan2(Math.sin(d),Math.cos(d));
   const SENSIBILIDAD_GIRO=.01, FRICCION_GIRO=4.4;
