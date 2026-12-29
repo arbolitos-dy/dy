@@ -99,7 +99,7 @@ button {
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  font: 500 14px/1.1 var(--fuente-ui);
+  font: 500 15px/1.15 var(--fuente-ui);
   letter-spacing: .01em;
   cursor: pointer;
   transition: transform .22s var(--suave), background-color .2s, border-color .2s, color .2s, box-shadow .2s, opacity .2s;
@@ -260,7 +260,7 @@ nav [aria-pressed="true"] { color: var(--tinta); border-color: var(--acento); }
 #tabs button {
   min-height: 40px;
   padding: 0 4px 2px;
-  font: 500 14px/1 var(--fuente-ui);
+  font: 500 15px/1.1 var(--fuente-ui);
   letter-spacing: .01em;
 }
 
@@ -276,8 +276,8 @@ nav [aria-pressed="true"] { color: var(--tinta); border-color: var(--acento); }
   border-radius: var(--radio-pill);
   background: #fffaf5aa;
   color: var(--tenue);
-  font: 500 11.5px/1 var(--fuente-ui);
-  letter-spacing: .12em;
+  font: 500 12.5px/1.1 var(--fuente-ui);
+  letter-spacing: .09em;
   text-transform: uppercase;
 }
 #album button.proximo { opacity: .62; border-style: dashed; }
@@ -429,7 +429,7 @@ nav [aria-pressed="true"] { color: var(--tinta); border-color: var(--acento); }
   color: var(--acento-oscuro);
 }
 #cuenta .contador-regalos span {
-  font: 400 .76rem/1 var(--fuente-ui);
+  font: 400 .82rem/1.15 var(--fuente-ui);
   letter-spacing: .015em;
   color: var(--tenue);
 }
@@ -453,7 +453,7 @@ nav [aria-pressed="true"] { color: var(--tinta); border-color: var(--acento); }
   overflow: hidden;
   text-overflow: ellipsis;
   gap: 7px;
-  font-size: clamp(11.5px, 3.2vw, 13.5px);
+  font-size: clamp(12.5px, 3.45vw, 14.5px);
   line-height: 1;
 }
 .botones > #accion .ic { width: 18px; height: 18px; }
@@ -486,7 +486,7 @@ nav [aria-pressed="true"] { color: var(--tinta); border-color: var(--acento); }
   border-radius: var(--radio-md);
   background-color: var(--superficie);
   padding: 10px 16px;
-  font: 500 15px var(--fuente-ui);
+  font: 500 16px var(--fuente-ui);
   box-shadow: var(--sombra-sm);
 }
 #login select {
@@ -521,7 +521,7 @@ nav [aria-pressed="true"] { color: var(--tinta); border-color: var(--acento); }
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #fffaf5;
-  font: 500 13px/1.35 var(--fuente-ui);
+  font: 500 14px/1.4 var(--fuente-ui);
   letter-spacing: .01em;
   box-shadow: 0 10px 28px #3b25283d;
   opacity: 0;
@@ -614,7 +614,7 @@ dialog.saliendo::backdrop { animation: desvanece .3s forwards; }
   border-radius: var(--radio-pill);
   background: var(--superficie);
   color: var(--tinta);
-  font: 500 14px var(--fuente-ui);
+  font: 500 15px/1.25 var(--fuente-ui);
   box-shadow: var(--sombra-sm);
 }
 #opciones .fila .ic { color: var(--acento); }
@@ -632,23 +632,6 @@ dialog.saliendo::backdrop { animation: desvanece .3s forwards; }
    Ahora hay una zona táctil cómoda sin ocupar media hoja. */
 #vistaR3d { height: clamp(154px, 23dvh, 190px); }
 #vistaR svg { display: block; width: 100%; height: 104px; }
-#vistaD3d::after, #vistaR3d::after {
-  content: "Desliza para girar";
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 7px;
-  transform: translateX(-50%);
-  padding: 4px 10px;
-  border: 1px solid #e6d4d088;
-  border-radius: var(--radio-pill);
-  background: #fffaf5d9;
-  color: var(--tenue);
-  font: 500 10px/1.2 var(--fuente-ui);
-  letter-spacing: .02em;
-  pointer-events: none;
-  box-shadow: var(--sombra-sm);
-}
 
 .pest {
   flex-wrap: wrap;
@@ -661,7 +644,7 @@ dialog.saliendo::backdrop { animation: desvanece .3s forwards; }
   border: 1px solid transparent;
   border-radius: var(--radio-pill);
   color: var(--tenue);
-  font: 500 12.5px/1 var(--fuente-ui);
+  font: 500 13.5px/1.1 var(--fuente-ui);
 }
 .pest [aria-pressed="true"] {
   background: var(--superficie);
