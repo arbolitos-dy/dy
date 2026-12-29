@@ -319,14 +319,25 @@ nav [aria-pressed="true"] { color: var(--tinta); border-color: var(--acento); }
   margin: 0 -18px;
   animation: aparece .6s var(--suave);
 }
-#escena3d canvas {
+#escena3d canvas,
+#vistaD3d canvas,
+#vistaR3d canvas {
   position: absolute;
   inset: 0;
   display: block;
-  touch-action: none;
+  width: 100%;
+  height: 100%;
+  /* Igual que la escena principal: los gestos horizontales giran el modelo,
+     mientras el desplazamiento vertical sigue disponible para la hoja móvil. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
   cursor: grab;
 }
-#escena3d canvas:active { cursor: grabbing; }
+#escena3d canvas:active,
+#vistaD3d canvas:active,
+#vistaR3d canvas:active { cursor: grabbing; }
 
 #escena {
   flex: 1 1 0;
@@ -551,6 +562,8 @@ dialog.hoja {
   border-radius: var(--radio-lg) var(--radio-lg) 0 0;
   padding: 8px 20px calc(22px + env(safe-area-inset-bottom));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--linea) transparent;
 }
@@ -607,10 +620,35 @@ dialog.saliendo::backdrop { animation: desvanece .3s forwards; }
 #opciones .fila .ic { color: var(--acento); }
 
 /* Personalización */
-#vistaD3d { height: 32dvh; min-height: 210px; }
+#vistaD3d, #vistaR3d {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radio-md);
+}
+#vistaD3d { height: clamp(210px, 32dvh, 285px); min-height: 210px; }
 #vistaD svg { display: block; width: 100%; height: 30dvh; }
-#vistaR3d { height: 124px; }
+/* El creador/ editor tenía una ventana 3D demasiado baja en móvil.
+   Ahora hay una zona táctil cómoda sin ocupar media hoja. */
+#vistaR3d { height: clamp(154px, 23dvh, 190px); }
 #vistaR svg { display: block; width: 100%; height: 104px; }
+#vistaD3d::after, #vistaR3d::after {
+  content: "Desliza para girar";
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border: 1px solid #e6d4d088;
+  border-radius: var(--radio-pill);
+  background: #fffaf5d9;
+  color: var(--tenue);
+  font: 500 10px/1.2 var(--fuente-ui);
+  letter-spacing: .02em;
+  pointer-events: none;
+  box-shadow: var(--sombra-sm);
+}
 
 .pest {
   flex-wrap: wrap;
@@ -1226,6 +1264,8 @@ dialog.saliendo::backdrop { animation: desvanece .3s forwards; }
 /* Móviles estrechos */
 @media (max-width: 380px) {
   main { padding-left: 14px; padding-right: 14px; }
+  #vistaD3d { height: 225px; }
+  #vistaR3d { height: 160px; }
   .youtube-card { padding: 8px; }
   .youtube-search-row { grid-template-columns: minmax(0, 1fr) auto; }
   .youtube-confirm { min-width: 74px; padding: 0 12px; }
