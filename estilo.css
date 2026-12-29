@@ -762,7 +762,6 @@ dialog.saliendo::backdrop { animation: desvanece .3s forwards; }
   overflow-wrap: anywhere;
 }
 #carta.enserie #cartaTexto {
-  min-height: 64px;
   max-height: 44dvh;
   overflow-y: auto;
   margin: 12px 0 14px;
