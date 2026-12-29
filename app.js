@@ -301,6 +301,7 @@ function pintar() {
   ].filter(m => m < activo);
   const meses = [...new Set([...historicos, activo, proximo, mesPrueba()].filter(Boolean))].sort();
   if (!meses.includes(mes)) mes = activo;
+  const llaveVista = persona + mes, cambiaVista = mostrado !== llaveVista;
   $('tabs').replaceChildren(...[yo, yo === 'el' ? 'ella' : 'el'].map(p => boton(p === yo ? 'Mis arbolitos' : 'Arbolitos de ' + nombres[p], () => { persona = p; pintar() }, p === persona)));
   $('album').replaceChildren(...meses.map(m => {
     const n = nombreMes(m).split(' ')[0], repetido = meses.filter(x => x.slice(5) === m.slice(5)).length > 1;
@@ -315,6 +316,10 @@ function pintar() {
   $('ver').innerHTML = `<svg class="ic"><use href="#i-${iconoDiario}"/></svg>`;
   $('ver').setAttribute('aria-label', persona === yo ? 'Regalitos recibidos' : 'Regalitos enviados');
   mostrar(mes, enPrueba(mes) ? disenoPrueba(mes) : disenos[persona+'-'+mes], del, vistos, mes === proximo && !enPrueba(mes));
+  if (cambiaVista) {
+    const entrada = [{opacity:0, transform:'translateY(5px)'},{opacity:1, transform:'translateY(0)'}];
+    for (const el of [$('tabs'),$('album')]) el.animate(entrada,{duration:260,easing:'cubic-bezier(.2,.9,.25,1)'});
+  }
   const vistaProxima = mes === proximo && !enPrueba(mes), abierto = estaAbierto(mes);
   const textoAccion = vistaProxima ? (persona === yo ? 'Próximamente' : 'Dejar un regalito')
     : abierto ? 'Regalitos de este mes' : persona === yo ? 'Personalizar' : 'Dejar un regalito';
@@ -609,16 +614,18 @@ document.querySelectorAll('dialog').forEach(d => {
   const ya = d.close.bind(d), abrirlo = d.showModal.bind(d), hoja = d.classList.contains('hoja');
   let anim, y0 = null, dy = 0, fuera = false;
   const terminar = () => { anim?.cancel(); anim = null; dy = 0; d.style.translate = d.style.transition = ''; d.classList.remove('saliendo') };
-  d.close = () => {
+  d.close = (valor='') => {
     if (!d.open || anim) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ya(valor); terminar(); return }
     d.classList.add('saliendo');
     anim = d.animate(hoja ? [{translate:`0 ${dy}px`}, {translate:'0 105%'}] : [{opacity:1, transform:'none'}, {opacity:0, transform:'translateY(36px) scale(.9)'}],
       {duration:320, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards'});
-    anim.onfinish = () => { ya(); terminar() };
+    anim.onfinish = () => { ya(valor); terminar() };
   };
   d.showModal = () => { if (anim) { ya(); terminar() } fuera = false; if (!d.open) abrirlo() };
-  // Al tocar fuera o deslizar se conserva el borrador; editando, se descarta
-  const soltar = () => { if (d.id === 'escribir' && editando) { editando = null; $('nuevo').reset() } d.close() };
+  // Cualquier salida no confirmada descarta el borrador de creación/edición.
+  // El botón Cancelar, Escape, tocar fuera y deslizar hacia abajo comparten esta ruta.
+  const soltar = () => { if (d.id === 'escribir') { limpiar(); return } d.close() };
   d.addEventListener('cancel', e => { e.preventDefault(); soltar() });
   d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); fuera = e.target === d && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) });
   // "fuera" se reinicia: si no, el clic que sigue a tocar un regalo cerraba la carta
