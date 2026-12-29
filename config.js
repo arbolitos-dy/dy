@@ -9,7 +9,7 @@ window.CONFIG = {
     '07': 31, '08': 31, '09': 25, '10': 31, '11': 27, '12': 25
   },
   // Mes en modo prueba ('02' = febrero). Deja '' para apagarlo.
-  prueba: '12',
+  prueba: '',
   correos: { el: 'el@nosotros.example', ella: 'ella@nosotros.example' },
   firebase: {
   apiKey: "AIzaSyDV06d1IHIKn43AUV8Sr2EWCfi_EDF-tdA",
