@@ -634,8 +634,10 @@ dialog.saliendo::backdrop { animation: desvanece .3s forwards; }
 #vistaR svg { display: block; width: 100%; height: 104px; }
 
 .pest {
-  flex-wrap: wrap;
-  gap: 6px;
+   display: flex;
+   flex-wrap: nowrap;
+   justify-content: center;
+   gap: 6px;
   margin: 10px 0 8px;
 }
 .pest button {
