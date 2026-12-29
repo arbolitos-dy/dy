@@ -323,7 +323,7 @@ nav [aria-pressed="true"] { color: var(--tinta); border-color: var(--acento); }
   position: absolute;
   inset: 0;
   display: block;
-  touch-action: pan-y;
+  touch-action: none;
   cursor: grab;
 }
 #escena3d canvas:active { cursor: grabbing; }
